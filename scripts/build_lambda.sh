@@ -7,7 +7,7 @@ OUT=build/lambda
 rm -rf "$OUT"
 mkdir -p "$OUT/config"
 
-uv export --no-dev --no-hashes --no-emit-project --format requirements.txt > build/requirements-lambda.txt
+uv export --no-default-groups --no-hashes --no-emit-project --format requirements.txt > build/requirements-lambda.txt
 uv pip install \
   --quiet \
   --target "$OUT" \

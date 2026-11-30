@@ -1,0 +1,24 @@
+version: 2
+
+# Bronze tables over S3, defined by Terraform (infra/terraform/live/athena.tf) and filled by the
+# Lambda loaders. One raw JSON document per row in the column `line`; partitions dt (and hour).
+sources:
+  - name: bronze
+    schema: bahn_pulse_bronze
+    description: Raw source payloads on S3, immutable and append-only.
+    tables:
+      - name: openboards_boards_raw
+        description: One line per OpenBoards API call (request metadata + raw response). Lambda poller, every 2/10/60 min by tier.
+        meta: {loader: bahn-pulse-openboards-tier1/2/3}
+      - name: openmeteo_hourly_raw
+        description: One line per Open-Meteo call (50 grid cells x 24 hours). Daily.
+        meta: {loader: bahn-pulse-openmeteo}
+      - name: stada_stations_raw
+        description: StaDa station master data, one response per file.
+        meta: {loader: bahn_pulse.ingestion.stada_stations (manual)}
+      - name: holidays_school_raw
+        description: OpenHolidays school holidays, weekly snapshot.
+        meta: {loader: bahn-pulse-holidays}
+      - name: holidays_public_raw
+        description: OpenHolidays public holidays, weekly snapshot.
+        meta: {loader: bahn-pulse-holidays}

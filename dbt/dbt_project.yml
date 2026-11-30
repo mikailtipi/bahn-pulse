@@ -1,0 +1,35 @@
+name: bahn_pulse
+version: "0.1.0"
+config-version: 2
+profile: bahn_pulse
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+seed-paths: ["../config"] # config/*.csv (station tiers, overrides) are dbt seeds
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+# Every layer is its own Glue database (created by Terraform, infra/terraform/live/lakehouse.tf);
+# macros/generate_schema_name.sql uses these names as they are, without a target prefix.
+# All tables are Iceberg (ACID, MERGE, time travel) stored as Parquet in the lakehouse bucket.
+models:
+  bahn_pulse:
+    +table_type: iceberg
+    +format: parquet
+    staging:
+      +schema: bahn_pulse_staging
+    raw_vault:
+      +schema: bahn_pulse_raw_vault
+    business_vault:
+      +schema: bahn_pulse_business_vault
+    marts:
+      +schema: bahn_pulse_marts
+
+seeds:
+  bahn_pulse:
+    +schema: bahn_pulse_seeds
+    +table_type: iceberg
+    +meta:
+      dagster:
+        group: seeds # asset group in the Dagster lineage graph
