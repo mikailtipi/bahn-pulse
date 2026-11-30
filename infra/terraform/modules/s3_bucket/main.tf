@@ -44,7 +44,7 @@ resource "aws_s3_bucket_versioning" "this" {
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "this" {
-  count  = var.versioning ? 1 : 0
+  count  = var.versioning || var.expiration_days != null ? 1 : 0
   bucket = aws_s3_bucket.this.id
 
   rule {
@@ -53,8 +53,18 @@ resource "aws_s3_bucket_lifecycle_configuration" "this" {
 
     filter {}
 
-    noncurrent_version_expiration {
-      noncurrent_days = var.noncurrent_version_expiration_days
+    dynamic "noncurrent_version_expiration" {
+      for_each = var.versioning ? [1] : []
+      content {
+        noncurrent_days = var.noncurrent_version_expiration_days
+      }
+    }
+
+    dynamic "expiration" {
+      for_each = var.expiration_days != null ? [1] : []
+      content {
+        days = var.expiration_days
+      }
     }
 
     abort_incomplete_multipart_upload {

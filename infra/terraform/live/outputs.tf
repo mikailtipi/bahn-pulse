@@ -27,3 +27,13 @@ output "holidays_function" {
   description = "Holidays loader Lambda function name."
   value       = aws_lambda_function.holidays.function_name
 }
+
+output "athena_workgroup" {
+  description = "Athena workgroup for queries over bronze."
+  value       = aws_athena_workgroup.main.name
+}
+
+output "athena_results_bucket" {
+  description = "Bucket for Athena query results (7-day expiry)."
+  value       = module.athena_results_bucket.id
+}

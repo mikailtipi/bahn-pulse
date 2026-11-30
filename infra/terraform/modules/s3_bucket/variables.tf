@@ -15,6 +15,12 @@ variable "noncurrent_version_expiration_days" {
   default     = 30
 }
 
+variable "expiration_days" {
+  description = "Delete current objects after this many days (null keeps them). For scratch data like query results."
+  type        = number
+  default     = null
+}
+
 variable "force_destroy" {
   description = "Allow terraform destroy to delete a non-empty bucket."
   type        = bool
