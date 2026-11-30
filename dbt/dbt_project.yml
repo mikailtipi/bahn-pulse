@@ -33,3 +33,6 @@ seeds:
     +meta:
       dagster:
         group: seeds # asset group in the Dagster lineage graph
+
+flags:
+  send_anonymous_usage_stats: false

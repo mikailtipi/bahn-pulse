@@ -50,6 +50,7 @@ data/
 # dbt and Dagster local state
 dbt/target/
 dbt/logs/
+dbt/.user.yml
 dbt/dbt_packages/
 .dagster_home/
 .tmp_dagster_home_*/
