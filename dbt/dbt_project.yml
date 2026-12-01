@@ -33,6 +33,7 @@ models:
       +meta: {dagster: {group: business_vault}}
     marts:
       +schema: bahn_pulse_marts
+      +materialized: table # dimensions are small and rebuilt on every run; facts set their own
       +meta: {dagster: {group: marts}}
 
 seeds:

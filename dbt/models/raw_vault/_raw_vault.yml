@@ -150,6 +150,18 @@ models:
           - relationships:
               arguments: {to: ref('hub_trip'), field: hk_trip}
               config: {where: "knowledge_ts > current_timestamp - INTERVAL '1' DAY"}
+  - name: sat_operator
+    description: Operator code and name per administration id.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [hk_operator, knowledge_ts]}
+    columns:
+      - name: hk_operator
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('hub_operator'), field: hk_operator}
+              config: {severity: warn} # a response can list operators no event of ours uses
   - name: sat_message
     description: Message details.
     data_tests:

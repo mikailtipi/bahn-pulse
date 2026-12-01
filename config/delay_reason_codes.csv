@@ -1,0 +1,63 @@
+code,reason_group,description_en
+1,unknown,More information soon
+2,external,Police operation
+3,external,Fire brigade on the line
+5,passengers,Medical care for a passenger
+6,passengers,Emergency brake pulled
+7,external,Persons on the track
+8,external,Emergency doctor on the line
+10,external,Animals on the line
+11,weather,Severe weather
+12,operations,Waiting for a delayed ship
+13,operations,Passport and customs check
+14,infrastructure,Technical fault at the station
+15,external,Vandalism
+16,external,Defusing of a WWII bomb
+17,infrastructure,Damaged bridge
+18,weather,Fallen tree on the line
+19,external,Accident at a level crossing
+21,operations,Waiting for connecting passengers
+22,weather,Weather-related disruption
+24,operations,Delay abroad
+25,operations,Waiting for additional coaches
+26,operations,Uncoupling of coaches
+27,rolling_stock,Technical fault on the bus
+28,external,Objects on the track
+29,operations,Rail replacement bus in service
+30,staff,Staff shortage at the signal box
+31,construction,Construction works
+32,passengers,Longer boarding and alighting
+33,infrastructure,Overhead line repair
+34,infrastructure,Signal fault
+35,infrastructure,Line closure
+36,rolling_stock,Technical fault on the train
+37,rolling_stock,Short-notice vehicle failure
+38,infrastructure,Track repair
+39,operations,Congestion / heavy traffic
+40,infrastructure,Faulty signal box
+41,infrastructure,Level crossing fault
+42,infrastructure,Temporary speed restriction
+43,operations,Delay of a preceding train
+44,operations,Waiting for an oncoming train
+45,operations,Priority given to another train
+47,operations,Late provision of the train
+48,operations,Delay from previous journey
+49,staff,Short-notice staff shortage
+50,staff,Short-notice staff illness
+51,staff,Late staff from previous journey
+53,weather,Effects of severe weather
+54,infrastructure,Limited track availability
+55,rolling_stock,Technical fault on another train
+56,rolling_stock,Charging of the traction battery
+57,passengers,Additional stop for boarding and alighting
+58,operations,Train diverted
+59,weather,Snow and ice
+60,weather,Weather-related speed reduction
+61,rolling_stock,Faulty door
+62,rolling_stock,Repaired technical fault on the train
+63,rolling_stock,Technical inspection of the train
+64,infrastructure,Points failure
+67,external,Official order by authorities
+68,passengers,High passenger volume extends boarding
+69,operations,Train runs at reduced speed
+99,operations,Delays in operations

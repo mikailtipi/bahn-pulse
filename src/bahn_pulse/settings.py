@@ -35,6 +35,19 @@ class DbApiCredentials:
     def from_env(cls) -> DbApiCredentials:
         return cls(client_id=_require("DB_CLIENT_ID"), api_key=_require("DB_API_KEY"))
 
+    @classmethod
+    def from_ssm(cls, client_id_param: str, api_key_param: str) -> DbApiCredentials:
+        """Read both values from SSM Parameter Store (SecureString), as the Lambdas do."""
+        import boto3
+
+        response = boto3.client("ssm").get_parameters(
+            Names=[client_id_param, api_key_param], WithDecryption=True
+        )
+        if response["InvalidParameters"]:
+            raise RuntimeError(f"Missing SSM parameters: {response['InvalidParameters']}")
+        values = {p["Name"]: p["Value"] for p in response["Parameters"]}
+        return cls(client_id=values[client_id_param], api_key=values[api_key_param])
+
     def __repr__(self) -> str:  # never print secrets
         return "DbApiCredentials(client_id=***, api_key=***)"
 

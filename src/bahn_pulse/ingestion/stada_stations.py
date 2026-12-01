@@ -2,6 +2,11 @@
 
 Usage:
     uv run python -m bahn_pulse.ingestion.stada_stations [--no-bronze]
+
+The Lambda ``bahn-pulse-stada`` (weekly) only writes the bronze snapshot: every snapshot is a
+version of sat_station_stada, so dim_station (SCD2) sees station changes. The tier list
+(config/station_tiers.csv) stays a deliberate, committed change made with this CLI.
+Lambda environment: BRONZE_BUCKET, DB_CLIENT_ID_PARAM, DB_API_KEY_PARAM (SSM parameter names).
 """
 
 from __future__ import annotations
@@ -9,8 +14,10 @@ from __future__ import annotations
 import argparse
 import collections
 import logging
+import os
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import boto3
 
@@ -27,16 +34,16 @@ OVERRIDES_CSV = CONFIG_DIR / "station_tier_overrides.csv"
 log = logging.getLogger(__name__)
 
 
-def run(*, write_to_bronze: bool) -> None:
+def fetch_and_store(credentials: DbApiCredentials, *, bucket: str | None) -> list[Any]:
+    """Fetch all stations; write the raw response to bronze unless bucket is None."""
     fetched_at = datetime.now(UTC)
-    with DbApiClient(DbApiCredentials.from_env()) as client:
+    with DbApiClient(credentials) as client:
         body = fetch_stations(client)
 
     stations = parse_stations(body)  # validate the contract before anything is written
     log.info("Fetched %d stations from StaDa", len(stations))
 
-    if write_to_bronze:
-        bucket = bronze_bucket()
+    if bucket:
         key = bronze_key("stada", "stations", fetched_at)
         write_bronze(
             boto3.client("s3"),
@@ -50,6 +57,22 @@ def run(*, write_to_bronze: bool) -> None:
             },
         )
         log.info("Wrote s3://%s/%s", bucket, key)
+    return stations
+
+
+def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
+    logging.getLogger().setLevel(logging.INFO)
+    credentials = DbApiCredentials.from_ssm(
+        os.environ["DB_CLIENT_ID_PARAM"], os.environ["DB_API_KEY_PARAM"]
+    )
+    stations = fetch_and_store(credentials, bucket=bronze_bucket())
+    return {"stations": len(stations)}
+
+
+def run(*, write_to_bronze: bool) -> None:
+    stations = fetch_and_store(
+        DbApiCredentials.from_env(), bucket=bronze_bucket() if write_to_bronze else None
+    )
 
     rows = assign_tiers(stations, read_overrides(OVERRIDES_CSV))
     write_tiers_csv(rows, TIERS_CSV)

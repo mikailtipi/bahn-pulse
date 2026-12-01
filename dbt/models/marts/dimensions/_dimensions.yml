@@ -1,0 +1,61 @@
+version: 2
+
+models:
+  - name: dim_station
+    description: Stations, SCD2 over StaDa snapshots; station_sk is the key facts use.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_station]
+          config: {where: is_current}
+    columns:
+      - name: station_sk
+        data_tests: [unique, not_null]
+      - name: valid_from
+        data_tests: [not_null]
+  - name: dim_train
+    description: Trains (category + number) with latest transport type, line and operator (type 1).
+    columns:
+      - name: hk_train
+        data_tests: [unique, not_null]
+      - name: segment
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [long_distance, regional, s_bahn, other]
+  - name: dim_line
+    columns:
+      - name: hk_line
+        data_tests: [unique, not_null]
+  - name: dim_operator
+    columns:
+      - name: hk_operator
+        data_tests: [unique, not_null]
+  - name: dim_date
+    description: Calendar days 2026-2027 with German public and school holidays per state.
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+  - name: dim_time_of_day
+    columns:
+      - name: time_key
+        data_tests: [unique, not_null]
+  - name: dim_stop_status
+    columns:
+      - name: stop_status_key
+        data_tests: [unique, not_null]
+  - name: dim_delay_reason
+    columns:
+      - name: hk_delay_reason
+        data_tests: [unique, not_null]
+      - name: reason_group
+        description: "'unmapped' = a new DB cause code; add it to config/delay_reason_codes.csv."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [infrastructure, rolling_stock, operations, staff, external, weather, construction, passengers, unknown, none]
+              config: {severity: warn}
+  - name: dim_weather_band
+    columns:
+      - name: weather_band_key
+        data_tests: [unique, not_null]

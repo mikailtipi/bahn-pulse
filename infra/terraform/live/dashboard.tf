@@ -10,6 +10,7 @@ locals {
       openmeteo      = aws_lambda_function.openmeteo.function_name
       "dwd-warnings" = aws_lambda_function.dwd_warnings.function_name
       holidays       = aws_lambda_function.holidays.function_name
+      stada          = aws_lambda_function.stada.function_name
       dbt            = aws_lambda_function.dbt.function_name
     }
   )
@@ -20,6 +21,7 @@ locals {
       aws_cloudwatch_log_group.openmeteo.name,
       aws_cloudwatch_log_group.dwd_warnings.name,
       aws_cloudwatch_log_group.holidays.name,
+      aws_cloudwatch_log_group.stada.name,
       aws_cloudwatch_log_group.dbt.name,
     ]
   )
