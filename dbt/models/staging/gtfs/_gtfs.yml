@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: stg_gtfs__stops
+    description: GTFS stops of every gtfs.de feed version (fv_free, rv_free), one row per feed and stop.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [feed, feed_version_date, stop_id]
+    columns:
+      - name: hk_gtfs_stop
+        data_tests: [not_null]
+      - name: stop_name
+        data_tests: [not_null]
+      - name: lat
+        data_tests: [not_null]
+      - name: lon
+        data_tests: [not_null]

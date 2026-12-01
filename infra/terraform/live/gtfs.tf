@@ -16,6 +16,13 @@ data "aws_iam_policy_document" "gtfs" {
   }
 
   statement {
+    # extracted tables (bahn_pulse.ingestion.gtfs_extract); GetObject for HeadObject (done yet?)
+    sid       = "ReadWriteGtfsFiles"
+    actions   = ["s3:PutObject", "s3:GetObject"]
+    resources = ["${module.bronze_bucket.arn}/gtfs_files/*"]
+  }
+
+  statement {
     # Without ListBucket, HeadObject on a missing key returns 403 instead of 404.
     # No s3:prefix condition: S3 does not set that key for HeadObject, so it would never match.
     sid       = "ListBronze"
@@ -43,14 +50,14 @@ resource "aws_cloudwatch_log_group" "gtfs" {
 
 resource "aws_lambda_function" "gtfs" {
   function_name    = "bahn-pulse-gtfs"
-  description      = "Loads new versions of the gtfs.de rail feeds (fv_free, rv_free) into bronze"
+  description      = "Loads new versions of the gtfs.de rail feeds (fv_free, rv_free) into bronze and extracts their tables"
   role             = aws_iam_role.gtfs.arn
   runtime          = "python3.12"
   architectures    = ["arm64"]
   handler          = "bahn_pulse.ingestion.gtfs.handler"
   filename         = data.archive_file.poller.output_path
   source_code_hash = data.archive_file.poller.output_base64sha256
-  memory_size      = 512 # holds one zip (~15 MB) in memory while validating it
+  memory_size      = 1024 # one zip (~15 MB) plus its extracted tables in memory; more CPU for the extraction
   timeout          = 300
 
   environment {

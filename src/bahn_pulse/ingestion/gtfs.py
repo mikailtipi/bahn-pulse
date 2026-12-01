@@ -185,10 +185,14 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, str]:
     """AWS Lambda entry point (daily schedule)."""
     import boto3
 
+    from bahn_pulse.ingestion.gtfs_extract import extract_missing
     from bahn_pulse.settings import bronze_bucket
 
     logging.getLogger().setLevel(logging.INFO)
-    result = load_all(s3=boto3.client("s3"), bucket=bronze_bucket())
+    s3 = boto3.client("s3")
+    result = load_all(s3=s3, bucket=bronze_bucket())
+    # also catches up on versions stored earlier but not yet extracted
+    result["extracted"] = ",".join(extract_missing(s3, bronze_bucket())) or "none"
     log.info("gtfs result=%s", result)
     return result
 

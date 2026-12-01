@@ -40,3 +40,14 @@ seeds:
         eva_number: varchar
         tier: integer
         reason: varchar
+
+  - name: station_gtfs_overrides
+    description: >
+      Manual GTFS stop -> EVA decisions that beat the automatic match (bv_station_gtfs_match).
+      Keyed by GTFS stop name, because gtfs.de stop_ids change every week. Empty eva_number =
+      this stop has no EVA station (never match it).
+    config:
+      column_types: {gtfs_stop_name: varchar, eva_number: varchar, reason: varchar}
+    columns:
+      - name: gtfs_stop_name
+        data_tests: [unique, not_null]

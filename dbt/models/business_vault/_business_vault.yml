@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: bv_station_gtfs_match
+    description: >
+      GTFS stop -> EVA station per feed version (business rule: exact position, name within
+      300 m, shared word within 100 m, manual override). One row per GTFS stop, matched or not.
+    columns:
+      - name: hk_gtfs_stop
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_gtfs_stop')
+                field: hk_gtfs_stop
+      - name: match_method
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [exact, name, manual, manual_no_match, unmatched]
+      - name: hk_station
+        description: NULL when unmatched.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('hub_station')
+                field: hk_station
+      - name: eva_number
+        data_tests:
+          - not_null:
+              config:
+                where: "match_method IN ('exact', 'name', 'manual')"

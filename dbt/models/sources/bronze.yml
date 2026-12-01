@@ -22,3 +22,16 @@ sources:
       - name: holidays_public_raw
         description: OpenHolidays public holidays, weekly snapshot.
         meta: {loader: bahn-pulse-holidays}
+      - name: gtfs_stops
+        description: GTFS stops.txt (gtfs.de fv_free + rv_free), one row per stop and feed version; partitions feed, dt.
+        meta: {loader: bahn-pulse-gtfs (bahn_pulse.ingestion.gtfs_extract)}
+      - name: gtfs_routes
+        description: GTFS routes.txt, every feed version.
+      - name: gtfs_trips
+        description: GTFS trips.txt, every feed version (no train numbers in gtfs.de).
+      - name: gtfs_stop_times
+        description: GTFS stop_times.txt, every feed version (~2M rows per rv_free version).
+      - name: gtfs_calendar
+        description: GTFS calendar.txt, every feed version.
+      - name: gtfs_calendar_dates
+        description: GTFS calendar_dates.txt, every feed version.

@@ -180,3 +180,26 @@ models:
         data_tests:
           - relationships:
               arguments: {to: ref('hub_station'), field: hk_station}
+  - name: hub_gtfs_stop
+    description: GTFS stops, business key (feed_version_date, stop_id); gtfs.de ids change every version.
+    columns:
+      - name: hk_gtfs_stop
+        data_tests: [unique, not_null]
+      - name: feed_version_date
+        data_tests: [not_null]
+      - name: stop_id
+        data_tests: [not_null]
+  - name: sat_gtfs_stop
+    description: Name, position and hierarchy of a GTFS stop.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_gtfs_stop, feed_version_ts]
+    columns:
+      - name: hk_gtfs_stop
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_gtfs_stop')
+                field: hk_gtfs_stop
