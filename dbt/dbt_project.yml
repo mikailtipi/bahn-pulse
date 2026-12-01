@@ -19,12 +19,16 @@ models:
     +format: parquet
     staging:
       +schema: bahn_pulse_staging
+      +meta: {dagster: {group: staging}}
     raw_vault:
       +schema: bahn_pulse_raw_vault
+      +meta: {dagster: {group: raw_vault}}
     business_vault:
       +schema: bahn_pulse_business_vault
+      +meta: {dagster: {group: business_vault}}
     marts:
       +schema: bahn_pulse_marts
+      +meta: {dagster: {group: marts}}
 
 seeds:
   bahn_pulse:
@@ -36,3 +40,9 @@ seeds:
 
 flags:
   send_anonymous_usage_stats: false
+
+vars:
+  openboards_start: "2026-11-24-16" # first bronze hour (YYYY-MM-DD-HH, UTC) for a full refresh
+  bronze_max_hours: 48 # hours of raw JSON per incremental run (~2.2 GB of OpenBoards)
+  bronze_settle_minutes: 20 # wait after an hour ends before loading it
+  staging_retention_days: 30 # staging keeps this many days; bronze keeps everything

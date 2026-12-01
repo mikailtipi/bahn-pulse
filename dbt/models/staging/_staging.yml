@@ -1,0 +1,71 @@
+version: 2
+
+# Tests on the big incremental OpenBoards tables only look at the last day (config.where),
+# so a test run scans about one day of Parquet, not the whole table.
+models:
+  - name: stg_openboards__stop_events
+    description: One row per stop event (arr/dep of a trip at a station) per OpenBoards poll, with DV hash keys.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [call_id, journey_id, event_id]
+          config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}
+    columns:
+      - name: hk_trip_stop
+        data_tests: [{not_null: {config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}}}]
+      - name: journey_id
+        data_tests: [{not_null: {config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}}}]
+      - name: event_id
+        data_tests: [{not_null: {config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}}}]
+      - name: eva_number
+        data_tests: [{not_null: {config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}}}]
+      - name: event_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [arr, dep]}
+              config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}
+      - name: time_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [SCHEDULE, PREVIEW, REAL]}
+              config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}
+
+  - name: stg_openboards__messages
+    description: One row per message per OpenBoards call; join to stop events on (call_id, message_id).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [call_id, message_id]
+          config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}
+    columns:
+      - name: message_kind
+        data_tests:
+          - accepted_values:
+              arguments: {values: [attribute, disruption, note, cause_code, quality_deviation]}
+              config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}
+
+  - name: stg_stada__stations
+    description: StaDa stations, newest snapshot, one row per EVA number.
+    columns:
+      - name: eva_number
+        data_tests: [unique, not_null]
+      - name: hk_station
+        data_tests: [unique, not_null]
+
+  - name: stg_openmeteo__weather_hourly
+    description: Hourly weather per 0.05 degree grid cell.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [cell_id, hour_utc]
+    columns:
+      - name: hour_utc
+        data_tests: [not_null]
+
+  - name: stg_openholidays__holidays
+    description: School and public holidays per state, newest snapshot.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [holiday_id, subdivision_code]
+    columns:
+      - name: kind
+        data_tests:
+          - accepted_values:
+              arguments: {values: [school, public]}
