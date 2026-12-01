@@ -29,6 +29,7 @@ models:
       +on_schema_change: append_new_columns
     business_vault:
       +schema: bahn_pulse_business_vault
+      +table_type: iceberg
       +meta: {dagster: {group: business_vault}}
     marts:
       +schema: bahn_pulse_marts
@@ -55,3 +56,4 @@ vars:
   bronze_settle_minutes: 20 # wait after an hour ends before loading it
   staging_retention_days: 30 # staging keeps this many days; bronze keeps everything
   dv_overlap_hours: 1 # each vault load re-reads this much before its last window (late rows)
+  bv_settle_hours: 3 # a stop event is final this long after its last known time (polls reach 1 h back)

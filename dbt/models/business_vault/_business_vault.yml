@@ -32,3 +32,46 @@ models:
           - not_null:
               config:
                 where: "match_method IN ('exact', 'name', 'manual')"
+
+  # Big tables test only the last days (config.where) so a test run stays cheap.
+  - name: bsat_stop_delay
+    description: Final state of each stop event (actual time, delay, cancelled), written once final.
+    columns:
+      - name: hk_trip_stop
+        data_tests:
+          - unique:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments:
+                to: ref('link_trip_stop')
+                field: hk_trip_stop
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: final_time_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [REAL, PREVIEW, SCHEDULE]
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: final_event_utc
+        data_tests:
+          - not_null:
+              config: {where: "load_dts > current_timestamp - INTERVAL '3' DAY"}
+  - name: bsat_forecast_error
+    description: Every forecast version of a final stop event with its forecast error and lead time.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_trip_stop, knowledge_ts]
+          config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+    columns:
+      - name: hk_trip_stop
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: forecast_error_min
+        description: NULL only for cancelled events.
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY AND NOT final_cancelled"}
