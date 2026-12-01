@@ -31,4 +31,4 @@
      'columns': {'hk_stop_message': 'hk_stop_message', 'hk_trip_stop': 'hk_trip_stop',
                  'hk_message': 'hk_message'},
      'where': 'true'},
-]) }}
+], target_where="load_dts > TIMESTAMP '" ~ w['start'] ~ "' - INTERVAL '2' DAY") }}

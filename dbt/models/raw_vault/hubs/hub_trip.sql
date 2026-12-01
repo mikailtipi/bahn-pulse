@@ -6,4 +6,4 @@
 {{ dv_hub('hk_trip', ['journey_id'], [
     {'relation': events, 'columns': {'hk_trip': 'hk_trip', 'journey_id': 'journey_id'},
      'where': dv_window_filter(w)},
-]) }}
+], target_where="load_dts > TIMESTAMP '" ~ w['start'] ~ "' - INTERVAL '2' DAY") }}

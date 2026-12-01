@@ -10,4 +10,4 @@
      'columns': {'hk_trip_stop': 'hk_trip_stop', 'hk_trip': 'hk_trip', 'hk_station': 'hk_station',
                  'event_id': 'event_id'},
      'where': dv_window_filter(w)},
-]) }}
+], target_where="load_dts > TIMESTAMP '" ~ w['start'] ~ "' - INTERVAL '2' DAY") }}

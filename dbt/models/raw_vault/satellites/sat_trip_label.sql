@@ -20,5 +20,5 @@
         'where': dv_window_filter(w),
     },
     hashdiff_expr=hashdiff(payload),
-    target_where="knowledge_ts > TIMESTAMP '" ~ w['start'] ~ "' - INTERVAL '3' DAY",
+    target_where="knowledge_ts > TIMESTAMP '" ~ w['start'] ~ "' - INTERVAL '1' DAY",
 ) }}

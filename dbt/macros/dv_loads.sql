@@ -15,7 +15,7 @@
   NULL keys stay in links as the "unknown" key (hash_key of NULL) and become the unknown member
   of the dimensions.
 #}
-{% macro dv_hub(hk, business_keys, sources) %}
+{% macro dv_hub(hk, business_keys, sources, target_where='true') %}
 WITH src AS (
     {%- for s in sources %}
     SELECT
@@ -51,7 +51,7 @@ first_seen AS (
 SELECT f.*
 FROM first_seen AS f
 {%- if is_incremental() %}
-WHERE NOT EXISTS (SELECT 1 FROM {{ this }} AS t WHERE t.{{ hk }} = f.{{ hk }})
+WHERE NOT EXISTS (SELECT 1 FROM {{ this }} AS t WHERE t.{{ hk }} = f.{{ hk }} AND ({{ target_where }}))
 {%- endif %}
 {% endmacro %}
 
@@ -59,8 +59,12 @@ WHERE NOT EXISTS (SELECT 1 FROM {{ this }} AS t WHERE t.{{ hk }} = f.{{ hk }})
 {#
   Link: one row per relationship (combination of hub keys, plus dependent child keys if any),
   first time seen. Same pattern as a hub; `keys` are the hub hash keys and dependent child keys.
+
+  target_where (hubs and links): limits the "already loaded?" check to recent rows. Only for keys
+  that cannot come back after a while, e.g. anything containing a trip (journeyId has the date):
+  the check then reads days of keys, not the whole table, and Iceberg skips the older files.
 #}
-{% macro dv_link(hk, keys, sources) %}
+{% macro dv_link(hk, keys, sources, target_where='true') %}
 WITH src AS (
     {%- for s in sources %}
     SELECT
@@ -93,7 +97,7 @@ first_seen AS (
 SELECT f.*
 FROM first_seen AS f
 {%- if is_incremental() %}
-WHERE NOT EXISTS (SELECT 1 FROM {{ this }} AS t WHERE t.{{ hk }} = f.{{ hk }})
+WHERE NOT EXISTS (SELECT 1 FROM {{ this }} AS t WHERE t.{{ hk }} = f.{{ hk }} AND ({{ target_where }}))
 {%- endif %}
 {% endmacro %}
 

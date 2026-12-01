@@ -23,5 +23,5 @@
         'columns': {'hk_trip_stop': 'hk_trip_stop', 'hashdiff': 'hashdiff_change', 'knowledge_ts': 'polled_at_utc'},
         'where': dv_window_filter(w),
     },
-    target_where="knowledge_ts > TIMESTAMP '" ~ w['start'] ~ "' - INTERVAL '3' DAY",
+    target_where="knowledge_ts > TIMESTAMP '" ~ w['start'] ~ "' - INTERVAL '1' DAY",
 ) }}
