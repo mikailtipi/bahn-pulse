@@ -7,7 +7,7 @@ models:
     description: One row per stop event (arr/dep of a trip at a station) per OpenBoards poll, with DV hash keys.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [call_id, journey_id, event_id]
+          arguments: {combination_of_columns: [call_id, journey_id, event_id]}
           config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}
     columns:
       - name: hk_trip_stop
@@ -33,7 +33,7 @@ models:
     description: One row per message per OpenBoards call; join to stop events on (call_id, message_id).
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [call_id, message_id]
+          arguments: {combination_of_columns: [call_id, message_id]}
           config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}
     columns:
       - name: message_kind
@@ -54,7 +54,7 @@ models:
     description: Hourly weather per 0.05 degree grid cell.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [cell_id, hour_utc]
+          arguments: {combination_of_columns: [cell_id, hour_utc]}
     columns:
       - name: hour_utc
         data_tests: [not_null]
@@ -63,7 +63,7 @@ models:
     description: School and public holidays per state, newest snapshot.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [holiday_id, subdivision_code]
+          arguments: {combination_of_columns: [holiday_id, subdivision_code]}
     columns:
       - name: kind
         data_tests:

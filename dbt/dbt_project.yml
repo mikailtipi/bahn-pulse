@@ -23,6 +23,10 @@ models:
     raw_vault:
       +schema: bahn_pulse_raw_vault
       +meta: {dagster: {group: raw_vault}}
+      # insert-only: hubs, links and satellites only ever append (macros/dv_loads.sql)
+      +materialized: incremental
+      +incremental_strategy: append
+      +on_schema_change: append_new_columns
     business_vault:
       +schema: bahn_pulse_business_vault
       +meta: {dagster: {group: business_vault}}
@@ -38,6 +42,10 @@ seeds:
       dagster:
         group: seeds # asset group in the Dagster lineage graph
 
+# load log of the Raw Vault windows (macros/dv_load_window.sql)
+on-run-start:
+  - "{{ dv_create_audit_table() }}"
+
 flags:
   send_anonymous_usage_stats: false
 
@@ -46,3 +54,4 @@ vars:
   bronze_max_hours: 48 # hours of raw JSON per incremental run (~2.2 GB of OpenBoards)
   bronze_settle_minutes: 20 # wait after an hour ends before loading it
   staging_retention_days: 30 # staging keeps this many days; bronze keeps everything
+  dv_overlap_hours: 1 # each vault load re-reads this much before its last window (late rows)

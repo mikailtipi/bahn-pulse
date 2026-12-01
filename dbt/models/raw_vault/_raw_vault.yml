@@ -1,0 +1,182 @@
+version: 2
+
+# Big tables test only recent rows (config.where) so a test run stays cheap.
+models:
+  - name: hub_station
+    description: Stations, business key EVA number.
+    columns:
+      - name: hk_station
+        data_tests: [unique, not_null]
+      - name: eva_number
+        data_tests: [not_null]
+  - name: hub_trip
+    description: Trips, business key OpenBoards journeyId.
+    columns:
+      - name: hk_trip
+        data_tests: [unique, not_null]
+      - name: journey_id
+        data_tests: [not_null]
+  - name: hub_train
+    description: Trains, business key category + number.
+    columns:
+      - name: hk_train
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests: [not_null]
+      - name: journey_number
+        data_tests: [not_null]
+  - name: hub_line
+    description: Lines, business key line name.
+    columns:
+      - name: hk_line
+        data_tests: [unique, not_null]
+      - name: line_name
+        data_tests: [not_null]
+  - name: hub_operator
+    description: Operators, business key OpenBoards administration id.
+    columns:
+      - name: hk_operator
+        data_tests: [unique, not_null]
+      - name: administration_id
+        data_tests: [not_null]
+  - name: hub_message
+    description: Messages, business key kind + code + cause + German text.
+    columns:
+      - name: hk_message
+        data_tests: [unique, not_null]
+      - name: message_kind
+        data_tests: [not_null]
+  - name: link_trip_stop
+    description: Trip calls at station (dependent child key event_id).
+    columns:
+      - name: hk_trip_stop
+        data_tests: [unique, not_null]
+      - name: hk_trip
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('hub_trip'), field: hk_trip}
+              config: {where: "load_dts > current_timestamp - INTERVAL '1' DAY"}
+      - name: hk_station
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('hub_station'), field: hk_station}
+              config: {where: "load_dts > current_timestamp - INTERVAL '1' DAY"}
+  - name: link_trip_train
+    description: Trip is run by train.
+    columns:
+      - name: hk_trip_train
+        data_tests: [unique, not_null]
+      - name: hk_trip
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('hub_trip'), field: hk_trip}
+              config: {where: "load_dts > current_timestamp - INTERVAL '1' DAY"}
+      - name: hk_train
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('hub_train'), field: hk_train}
+              config: {where: "load_dts > current_timestamp - INTERVAL '1' DAY"}
+  - name: link_train_line_operator
+    description: Train runs on line for operator (line may be the unknown key).
+    columns:
+      - name: hk_train_line_operator
+        data_tests: [unique, not_null]
+      - name: hk_train
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('hub_train'), field: hk_train}
+              config: {where: "load_dts > current_timestamp - INTERVAL '1' DAY"}
+      - name: hk_operator
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('hub_operator'), field: hk_operator}
+              config: {where: "load_dts > current_timestamp - INTERVAL '1' DAY"}
+  - name: link_stop_message
+    description: Message shown for a stop event.
+    columns:
+      - name: hk_stop_message
+        data_tests: [unique, not_null]
+      - name: hk_trip_stop
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('link_trip_stop'), field: hk_trip_stop}
+              config: {where: "load_dts > current_timestamp - INTERVAL '1' DAY"}
+      - name: hk_message
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('hub_message'), field: hk_message}
+              config: {where: "load_dts > current_timestamp - INTERVAL '1' DAY"}
+  - name: sat_trip_stop_change
+    description: Every version of the live state of a stop event (bitemporal core).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [hk_trip_stop, knowledge_ts]}
+          config: {where: "knowledge_ts > current_timestamp - INTERVAL '1' DAY"}
+    columns:
+      - name: hk_trip_stop
+        data_tests:
+          - relationships:
+              arguments: {to: ref('link_trip_stop'), field: hk_trip_stop}
+              config: {where: "knowledge_ts > current_timestamp - INTERVAL '1' DAY"}
+  - name: sat_trip_stop_plan
+    description: Plan of a stop event.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [hk_trip_stop, knowledge_ts]}
+          config: {where: "knowledge_ts > current_timestamp - INTERVAL '1' DAY"}
+    columns:
+      - name: hk_trip_stop
+        data_tests:
+          - relationships:
+              arguments: {to: ref('link_trip_stop'), field: hk_trip_stop}
+              config: {where: "knowledge_ts > current_timestamp - INTERVAL '1' DAY"}
+  - name: sat_trip_label
+    description: Trip-level journey info.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [hk_trip, knowledge_ts]}
+          config: {where: "knowledge_ts > current_timestamp - INTERVAL '1' DAY"}
+    columns:
+      - name: hk_trip
+        data_tests:
+          - relationships:
+              arguments: {to: ref('hub_trip'), field: hk_trip}
+              config: {where: "knowledge_ts > current_timestamp - INTERVAL '1' DAY"}
+  - name: sat_message
+    description: Message details.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [hk_message, knowledge_ts]}
+    columns:
+      - name: hk_message
+        data_tests:
+          - relationships:
+              arguments: {to: ref('hub_message'), field: hk_message}
+  - name: sat_station_stada
+    description: StaDa master data per station.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [hk_station, snapshot_ts]}
+    columns:
+      - name: hk_station
+        data_tests:
+          - relationships:
+              arguments: {to: ref('hub_station'), field: hk_station}
+  - name: sat_station_weather
+    description: Hourly weather per station (multi-active).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [hk_station, hour_utc]}
+    columns:
+      - name: hk_station
+        data_tests:
+          - relationships:
+              arguments: {to: ref('hub_station'), field: hk_station}
