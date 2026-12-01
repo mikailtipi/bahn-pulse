@@ -1,9 +1,12 @@
-# dbt in Lambda: `dbt build` every hour (staging now, the vault and marts later).
+# dbt in Lambda: `dbt build` once a day at 03:30 UTC (staging, Raw Vault, later the marts).
+# Daily, not hourly: Athena bills at least 10 MB per query and a run has ~200 queries, so an
+# hourly run cost ~$12/month (measured 2026-12-01); daily is ~$1. The dashboard is a static
+# snapshot, so a day of latency costs nothing. 03:30 is after Open-Meteo loads yesterday (02:30).
 # Package: scripts/build_dbt_lambda.sh -> build/lambda-dbt (dbt-core, dbt-athena, the dbt project).
 # The work runs in Athena; the function only waits for queries, so it needs little memory.
 #
 # Overlap: incremental staging appends the next bronze hours, so two runs at once would load the
-# same hours twice. The 15 min timeout is far below the hourly interval, and neither Lambda nor
+# same hours twice. The 15 min timeout is far below the daily interval, and neither Lambda nor
 # the scheduler retries, so runs never overlap. (Reserved concurrency would make that explicit,
 # but the account's concurrency limit of 10 leaves nothing to reserve.)
 
@@ -152,7 +155,7 @@ resource "aws_lambda_function" "dbt" {
 
 resource "aws_lambda_function_event_invoke_config" "dbt" {
   function_name          = aws_lambda_function.dbt.function_name
-  maximum_retry_attempts = 0 # a retry could overlap the next run; the next hour catches up
+  maximum_retry_attempts = 0 # a retry could overlap a manual run; the next day catches up
 }
 
 data "aws_iam_policy_document" "scheduler_dbt" {
@@ -169,9 +172,8 @@ resource "aws_iam_role_policy" "scheduler_dbt" {
 }
 
 resource "aws_scheduler_schedule" "dbt" {
-  name = "bahn-pulse-dbt-hourly"
-  # :30 = after hour H-1 has settled (bronze_settle_minutes = 20 in dbt_project.yml)
-  schedule_expression          = "cron(30 * * * ? *)"
+  name                         = "bahn-pulse-dbt-daily"
+  schedule_expression          = "cron(30 3 * * ? *)"
   schedule_expression_timezone = "UTC"
   state                        = var.dbt_enabled ? "ENABLED" : "DISABLED"
 
@@ -191,6 +193,6 @@ resource "aws_scheduler_schedule" "dbt" {
 }
 
 output "dbt_function" {
-  description = "Lambda that runs dbt build every hour."
+  description = "Lambda that runs dbt build once a day."
   value       = aws_lambda_function.dbt.function_name
 }
