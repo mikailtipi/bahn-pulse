@@ -37,8 +37,10 @@ TBLPROPERTIES ('table_type' = 'ICEBERG')
 {% endmacro %}
 
 
-{# The window for model `this` over `source` (a relation with a timestamp column `ts_col`). #}
-{% macro dv_load_window(source, ts_col='polled_at_utc') %}
+{# The window for model `this` over `source` (a relation with a timestamp column `ts_col`).
+   initial_lookback_hours: a first load starts this much before var('openboards_start'), for
+   sources whose rows begin earlier (Business Vault events ending before the first poll). #}
+{% macro dv_load_window(source, ts_col='polled_at_utc', initial_lookback_hours=0) %}
   {% set dtm = modules.datetime %}
   {% if not execute %}
     {{ return({'start': '1970-01-01 00:00:00', 'end': '1970-01-01 00:00:00', 'empty': true}) }}
@@ -54,7 +56,8 @@ TBLPROPERTIES ('table_type' = 'ICEBERG')
   {% if last_end %}
     {% set start = last_end - dtm.timedelta(hours=var('dv_overlap_hours')) %}
   {% else %}
-    {% set start = dtm.datetime.strptime(var('openboards_start'), '%Y-%m-%d-%H') - dtm.timedelta(seconds=1) %}
+    {% set start = dtm.datetime.strptime(var('openboards_start'), '%Y-%m-%d-%H')
+        - dtm.timedelta(hours=initial_lookback_hours, seconds=1) %}
   {% endif %}
 
   {% set source_end = _scalar(
@@ -89,8 +92,12 @@ TBLPROPERTIES ('table_type' = 'ICEBERG')
 
 {# Post-hook: log the window this model just loaded. Recomputes the same window (nothing it
    depends on changed in between). #}
-{% macro dv_log_window(source, ts_col='polled_at_utc') %}
-  {% set window = dv_load_window(source, ts_col) %}
+{% macro dv_log_window(source, ts_col='polled_at_utc', initial_lookback_hours=0) %}
+  {% set window = dv_load_window(source, ts_col, initial_lookback_hours) %}
+  {# a full refresh starts the log over: older windows would make the next run skip ahead #}
+  {% if execute and not is_incremental() %}
+    {% do run_query("DELETE FROM " ~ dv_audit_relation() ~ " WHERE model = '" ~ this.identifier ~ "'") %}
+  {% endif %}
   {% if window['empty'] %}
     SELECT 1
   {% else %}

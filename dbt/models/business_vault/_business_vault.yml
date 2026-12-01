@@ -75,3 +75,52 @@ models:
         data_tests:
           - not_null:
               config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY AND NOT final_cancelled"}
+  - name: pit_trip_stop
+    description: >
+      Point-in-time table: per stop event and full UTC hour of its life, the knowledge_ts of the
+      latest known version of sat_trip_stop_change, sat_trip_stop_plan and sat_trip_label.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_trip_stop, snapshot_ts]
+          config: {where: "snapshot_ts > current_timestamp - INTERVAL '3' DAY"}
+    columns:
+      - name: hk_trip
+        data_tests:
+          - not_null:
+              config: {where: "snapshot_ts > current_timestamp - INTERVAL '3' DAY"}
+      - name: sat_trip_stop_change_ts
+        data_tests:
+          - not_null:
+              config: {where: "snapshot_ts > current_timestamp - INTERVAL '3' DAY"}
+      - name: sat_trip_stop_plan_ts
+        data_tests:
+          - not_null:
+              config: {where: "snapshot_ts > current_timestamp - INTERVAL '3' DAY"}
+      - name: sat_trip_label_ts
+        data_tests:
+          - not_null:
+              config: {where: "snapshot_ts > current_timestamp - INTERVAL '3' DAY"}
+  - name: bridge_trip_path
+    description: >
+      Stop chain of each trip in planned order: one row per trip and station visit with its
+      arrival/departure stop events and the neighbouring stops (delay propagation).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_trip, stop_seq]
+          config: {where: "journey_date > current_date - INTERVAL '5' DAY"}
+    columns:
+      - name: hk_trip
+        data_tests:
+          - not_null:
+              config: {where: "journey_date > current_date - INTERVAL '5' DAY"}
+          - relationships:
+              arguments:
+                to: ref('hub_trip')
+                field: hk_trip
+              config: {where: "journey_date > current_date - INTERVAL '5' DAY"}
+      - name: hk_station
+        data_tests:
+          - not_null:
+              config: {where: "journey_date > current_date - INTERVAL '5' DAY"}
