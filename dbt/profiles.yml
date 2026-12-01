@@ -15,3 +15,15 @@ bahn_pulse:
       aws_profile_name: "{{ env_var('AWS_PROFILE', 'bahn-pulse') }}"
       threads: 4
       num_retries: 3
+    # AWS Lambda (bahn-pulse-dbt): credentials come from the function's IAM role.
+    lambda:
+      type: athena
+      region_name: eu-central-1
+      database: awsdatacatalog
+      schema: bahn_pulse_staging
+      work_group: bahn-pulse
+      s3_staging_dir: "s3://{{ env_var('ATHENA_RESULTS_BUCKET') }}/dbt/"
+      s3_data_dir: "s3://{{ env_var('LAKEHOUSE_BUCKET') }}/"
+      s3_data_naming: schema_table_unique
+      threads: 4
+      num_retries: 3

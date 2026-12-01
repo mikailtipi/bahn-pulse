@@ -105,7 +105,7 @@ wheels = [
 name = "bahn-pulse"
 version = "0.1.0"
 source = { editable = "." }
-default-groups = ["dev", "transform"]
+default-groups = ["dbt", "dev", "transform"]
 dependencies = [
     { name = "boto3" },
     { name = "httpx" },
@@ -113,6 +113,10 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
+dbt = [
+    { name = "dbt-athena" },
+    { name = "dbt-core" },
+]
 dev = [
     { name = "pre-commit" },
     { name = "pytest" },
@@ -134,6 +138,10 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
+dbt = [
+    { name = "dbt-athena", specifier = ">=1.11.2" },
+    { name = "dbt-core", specifier = ">=1.12,<1.13" },
+]
 dev = [
     { name = "pre-commit", specifier = ">=4" },
     { name = "pytest", specifier = ">=8" },

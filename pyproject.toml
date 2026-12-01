@@ -13,7 +13,7 @@ dependencies = [
 
 [tool.uv]
 # dev + transform for local work; the Lambda package exports only [project] dependencies.
-default-groups = ["dev", "transform"]
+default-groups = ["dev", "dbt", "transform"]
 
 [dependency-groups]
 dev = [
@@ -21,12 +21,16 @@ dev = [
     "pytest>=8",
     "ruff>=0.14",
 ]
+# dbt alone: also packaged for the dbt Lambda (scripts/build_dbt_lambda.sh).
+dbt = [
+    "dbt-athena>=1.11.2",
+    "dbt-core>=1.12,<1.13",
+]
 transform = [
+    { include-group = "dbt" },
     "dagster>=1.13",
     "dagster-dbt>=0.29",
     "dagster-webserver>=1.13",
-    "dbt-athena>=1.11.2",
-    "dbt-core>=1.12,<1.13",
 ]
 
 [build-system]

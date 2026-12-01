@@ -9,3 +9,9 @@ variable "poller_enabled" {
   type        = bool
   default     = true
 }
+
+variable "dbt_enabled" {
+  description = "Switch the hourly dbt run on or off without destroying anything."
+  type        = bool
+  default     = true
+}

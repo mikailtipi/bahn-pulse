@@ -10,6 +10,7 @@ locals {
       openmeteo      = aws_lambda_function.openmeteo.function_name
       "dwd-warnings" = aws_lambda_function.dwd_warnings.function_name
       holidays       = aws_lambda_function.holidays.function_name
+      dbt            = aws_lambda_function.dbt.function_name
     }
   )
   loader_log_groups = concat(
@@ -19,6 +20,7 @@ locals {
       aws_cloudwatch_log_group.openmeteo.name,
       aws_cloudwatch_log_group.dwd_warnings.name,
       aws_cloudwatch_log_group.holidays.name,
+      aws_cloudwatch_log_group.dbt.name,
     ]
   )
   log_sources = join(" | ", [for lg in local.loader_log_groups : "SOURCE '${lg}'"])
