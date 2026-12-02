@@ -66,9 +66,9 @@ BRONZE_DATASETS = (
     BronzeDataset(
         "stada_stations_raw",
         "stada/stations",
-        "python -m bahn_pulse.ingestion.stada_stations",
-        "manual",
-        timedelta(days=365),
+        "bahn-pulse-stada",
+        "Mondays 04:15 UTC",
+        timedelta(days=8),
         "DB StaDa station master data.",
     ),
     BronzeDataset(

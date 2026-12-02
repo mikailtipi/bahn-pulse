@@ -11,6 +11,7 @@ from dagster import AssetExecutionContext, AssetSelection, Definitions, define_a
 from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
 
 from bahn_pulse.orchestration.bronze import bronze_assets, bronze_freshness_checks
+from bahn_pulse.orchestration.quality import quality_checks
 from bahn_pulse.settings import load_dotenv
 
 load_dotenv()  # AWS profile and bucket names for local runs
@@ -34,7 +35,7 @@ dbt_build_job = define_asset_job(
 
 defs = Definitions(
     assets=[*bronze_assets, bahn_pulse_dbt_assets],
-    asset_checks=bronze_freshness_checks,
+    asset_checks=[*bronze_freshness_checks, *quality_checks],
     jobs=[dbt_build_job],
     resources={"dbt": DbtCliResource(project_dir=dbt_project)},
 )
