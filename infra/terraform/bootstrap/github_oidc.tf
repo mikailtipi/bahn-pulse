@@ -9,9 +9,11 @@
 # assume the plan role.
 
 locals {
-  github_repo  = "mikailtipi/bahn-pulse"
-  oidc_host    = "token.actions.githubusercontent.com"
-  state_bucket = module.state_bucket.id
+  # GitHub's immutable subject (owner and repository ids): a renamed or re-created repository
+  # with the same name cannot assume the roles. `gh api repos/<repo>/actions/oidc/customization/sub`
+  github_subject = "repo:mikailtipi@51881406/bahn-pulse@1470382111"
+  oidc_host      = "token.actions.githubusercontent.com"
+  state_bucket   = module.state_bucket.id
 }
 
 data "aws_caller_identity" "current" {}
@@ -38,7 +40,7 @@ data "aws_iam_policy_document" "trust_plan" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
-      values   = ["repo:${local.github_repo}:pull_request"]
+      values   = ["${local.github_subject}:pull_request"]
     }
   }
 }
@@ -58,7 +60,7 @@ data "aws_iam_policy_document" "trust_deploy" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
-      values   = ["repo:${local.github_repo}:environment:production"]
+      values   = ["${local.github_subject}:environment:production"]
     }
   }
 }
