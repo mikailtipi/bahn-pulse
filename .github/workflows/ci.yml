@@ -1,0 +1,100 @@
+# Continuous integration: runs on every pull request and every push to main.
+# Needs no AWS access: dbt and MetricFlow only parse and validate the project offline.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.9"
+  TERRAFORM_VERSION: "1.17.2"
+  # dbt-athena reads the profile name at parse time; no credentials are used offline
+  AWS_PROFILE: ci-offline
+
+jobs:
+  lint:
+    name: lint (pre-commit)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks scans the history
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - name: pre-commit (Terraform hooks run in the terraform job)
+        env:
+          SKIP: terraform_fmt,terraform_validate
+        run: uv run --no-default-groups --group dev pre-commit run --all-files --show-diff-on-failure
+
+  python:
+    name: tests, dbt parse, semantic layer
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - name: Install (locked)
+        run: uv sync --locked
+      - name: pytest
+        run: uv run pytest
+      - name: dbt deps + parse
+        working-directory: dbt
+        run: |
+          uv run dbt deps
+          uv run dbt parse --no-partial-parse
+      - name: MetricFlow semantic validation
+        working-directory: dbt
+        run: uv run mf validate-configs --skip-dw
+      - name: Dagster definitions load
+        run: uv run dagster definitions validate -m bahn_pulse.orchestration.definitions
+
+  lambda-packages:
+    name: Lambda packages (arm64)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Build poller package
+        run: scripts/build_lambda.sh
+      - name: Build dbt package
+        run: scripts/build_dbt_lambda.sh
+      - name: Package sizes (direct upload limit 50 MB zipped)
+        run: |
+          for d in build/lambda build/lambda-dbt; do
+            size=$(cd "$d" && zip -qr - . | wc -c)
+            echo "$d: $((size / 1024 / 1024)) MB zipped"
+            test "$size" -lt 52428800
+          done
+
+  terraform:
+    name: terraform fmt + validate
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+      - run: terraform fmt -check -recursive infra/terraform
+      - name: validate
+        run: |
+          for dir in infra/terraform/bootstrap infra/terraform/live; do
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done
