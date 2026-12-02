@@ -1,4 +1,4 @@
-"""Run dbt in AWS Lambda (function bahn-pulse-dbt, hourly on EventBridge Scheduler).
+"""Run dbt in AWS Lambda (function bahn-pulse-dbt, daily on EventBridge Scheduler).
 
 The package (scripts/build_dbt_lambda.sh) holds dbt-core, dbt-athena and the dbt project with its
 packages under dbt/. Event: {"args": [...]} replaces the default dbt arguments, for example
@@ -8,7 +8,8 @@ Two Lambda specifics:
 - /var/task is read-only, so the project is copied to /tmp and dbt writes target/ and logs/ there.
 - Lambda has no /dev/shm, so multiprocessing locks and queues fail. dbt runs its nodes in a
   thread pool and only uses them between threads, so thread locks and a thread queue do the
-  same job (_patch_multiprocessing, applied in the handler only).
+  same job (_patch_multiprocessing, applied in the handler only). The same goes for the
+  ProcessPoolExecutor that the semantic manifest validator creates on every parse.
 """
 
 from __future__ import annotations
@@ -50,10 +51,16 @@ class _ThreadPoolContext:
 
 
 def _patch_multiprocessing() -> None:
+    import concurrent.futures
+
     import dbt.mp_context
+    import metricflow_semantic_interfaces.validations.semantic_manifest_validator as sm_validator
 
     dbt.mp_context._MP_CONTEXT = _ThreadLockContext()  # type: ignore[assignment]
     multiprocessing.pool.get_context = lambda: _ThreadPoolContext  # type: ignore[assignment]
+    # the semantic manifest validator creates a ProcessPoolExecutor on every parse (only used
+    # in multi-process mode, which dbt does not use); its SemLock needs /dev/shm
+    sm_validator.ProcessPoolExecutor = concurrent.futures.ThreadPoolExecutor  # type: ignore[attr-defined]
 
 
 def _prepare_project(source: Path = PACKAGED_PROJECT, work_dir: Path = WORK_DIR) -> Path:

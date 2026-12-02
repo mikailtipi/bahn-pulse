@@ -1,0 +1,438 @@
+version: 2
+
+# MetricFlow semantic layer (dbt Semantic Layer spec). Query locally with `uv run mf query`.
+# Metrics follow DB's own definitions: an arrival is on time when it is less than 6 minutes late.
+
+models:
+  - name: metricflow_time_spine
+    description: Day spine for MetricFlow (2025-01-01 to 2027-12-31).
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        granularity: day
+        data_tests: [unique, not_null]
+
+  - name: agg_punctuality_vs_official
+    description: >
+      Our monthly punctuality per DB segment in DB's scope (arrivals of DB-group trains, not
+      cancelled, < 6 min) next to DB's published operational punctuality. Compare complete months only.
+    columns:
+      - name: month_start
+        data_tests: [not_null]
+      - name: segment
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Fernverkehr, Nahverkehr, Personenverkehr]
+      - name: punctuality_pct
+        data_tests: [not_null]
+
+semantic_models:
+  # ---------------------------------------------------------------- facts
+  - name: stop_events
+    description: One row per stop event (trip x station x arrival/departure), final known state.
+    model: ref('fct_stop_event')
+    defaults:
+      agg_time_dimension: planned_day
+    entities:
+      - name: stop_event
+        type: primary
+        expr: hk_trip_stop
+      - name: station
+        type: foreign
+        expr: station_sk
+      - name: train
+        type: foreign
+        expr: hk_train
+      - name: operator
+        type: foreign
+        expr: hk_operator
+      - name: weather_band
+        type: foreign
+        expr: weather_band_key
+      - name: delay_reason
+        type: foreign
+        expr: hk_delay_reason
+      - name: time_of_day
+        type: foreign
+        expr: time_key
+      - name: calendar_day
+        type: foreign
+        expr: date_key
+    dimensions:
+      - name: planned_day
+        type: time
+        expr: CAST(planned_local AS date)
+        type_params:
+          time_granularity: day
+      - name: event_type
+        type: categorical
+      - name: final_time_type
+        type: categorical
+      - name: tier
+        type: categorical
+      - name: is_cancelled
+        type: categorical
+    measures:
+      - name: stop_event_count
+        agg: sum
+        expr: "1"
+      - name: cancelled_stop_event_count
+        agg: sum
+        expr: CASE WHEN is_cancelled THEN 1 ELSE 0 END
+      - name: arrival_count
+        description: Arrivals that took place (not cancelled). Denominator of punctuality.
+        agg: sum
+        expr: CASE WHEN event_type = 'arr' AND NOT is_cancelled THEN 1 ELSE 0 END
+      - name: on_time_arrival_count
+        agg: sum
+        expr: CASE WHEN event_type = 'arr' AND NOT is_cancelled AND is_on_time THEN 1 ELSE 0 END
+      - name: arrival_delay_min_sum
+        agg: sum
+        expr: CASE WHEN event_type = 'arr' AND NOT is_cancelled THEN delay_min END
+
+  - name: forecast_versions
+    description: >
+      One row per DB forecast version of a stop event (bitemporal). Error measures count only
+      versions known before the event, for events that ended with DB's actual time (REAL) and
+      were neither forecast nor finally cancelled.
+    model: ref('fct_delay_forecast_history')
+    defaults:
+      agg_time_dimension: knowledge_day
+    entities:
+      - name: forecast_version
+        type: primary
+        expr: hk_trip_stop || '|' || CAST(version_no AS varchar)
+      - name: stop_event
+        type: foreign
+        expr: hk_trip_stop
+      - name: station
+        type: foreign
+        expr: station_sk
+      - name: train
+        type: foreign
+        expr: hk_train
+      - name: operator
+        type: foreign
+        expr: hk_operator
+      - name: weather_band
+        type: foreign
+        expr: weather_band_key
+    dimensions:
+      - name: knowledge_day
+        type: time
+        expr: CAST(knowledge_valid_from AS date)
+        type_params:
+          time_granularity: day
+      - name: lead_time_bucket
+        type: categorical
+      - name: tier
+        type: categorical
+      - name: forecast_event_type
+        type: categorical
+        expr: event_type
+    measures:
+      - name: forecast_version_count
+        agg: sum
+        expr: "1"
+      - name: scored_forecast_count
+        agg: sum
+        expr: >-
+          CASE WHEN final_time_type = 'REAL' AND NOT is_cancelled_final AND NOT is_cancelled_forecast
+          AND lead_time_min >= 0 AND forecast_error_min IS NOT NULL THEN 1 ELSE 0 END
+      - name: abs_forecast_error_min_sum
+        agg: sum
+        expr: >-
+          CASE WHEN final_time_type = 'REAL' AND NOT is_cancelled_final AND NOT is_cancelled_forecast
+          AND lead_time_min >= 0 THEN abs_forecast_error_min END
+      - name: forecast_error_min_sum
+        agg: sum
+        expr: >-
+          CASE WHEN final_time_type = 'REAL' AND NOT is_cancelled_final AND NOT is_cancelled_forecast
+          AND lead_time_min >= 0 THEN forecast_error_min END
+
+  - name: punctuality_vs_official
+    description: Monthly punctuality in DB's scope next to DB's published number.
+    model: ref('agg_punctuality_vs_official')
+    defaults:
+      agg_time_dimension: comparison_month
+    entities:
+      - name: official_comparison
+        type: primary
+        expr: CAST(month_start AS varchar) || '|' || segment
+    dimensions:
+      - name: comparison_month
+        type: time
+        expr: month_start
+        type_params:
+          time_granularity: month
+      - name: db_segment
+        type: categorical
+        expr: segment
+      - name: is_complete_month
+        type: categorical
+    measures:
+      - name: db_scope_arrival_count
+        agg: sum
+        expr: arrivals
+      - name: db_scope_on_time_arrival_count
+        agg: sum
+        expr: on_time_arrivals
+      - name: official_punctuality_pct
+        description: DB's published value; query by month and db_segment (averaging segments is meaningless).
+        agg: average
+        expr: official_punctuality_pct
+
+  # ----------------------------------------------------------- dimensions
+  - name: stations
+    model: ref('dim_station')
+    entities:
+      - name: station
+        type: primary
+        expr: station_sk
+    dimensions:
+      - name: station_name
+        type: categorical
+        expr: name
+      - name: federal_state_code
+        type: categorical
+      - name: station_segment
+        type: categorical
+        expr: segment
+      - name: station_tier
+        type: categorical
+        expr: tier
+
+  - name: trains
+    model: ref('dim_train')
+    entities:
+      - name: train
+        type: primary
+        expr: hk_train
+    dimensions:
+      - name: category
+        type: categorical
+      - name: transport_type
+        type: categorical
+      - name: segment
+        type: categorical
+      - name: db_segment
+        type: categorical
+
+  - name: operators
+    model: ref('dim_operator')
+    entities:
+      - name: operator
+        type: primary
+        expr: hk_operator
+    dimensions:
+      - name: operator_code
+        type: categorical
+      - name: company_name
+        type: categorical
+      - name: is_db_group
+        type: categorical
+
+  - name: weather_bands
+    model: ref('dim_weather_band')
+    entities:
+      - name: weather_band
+        type: primary
+        expr: weather_band_key
+    dimensions:
+      - name: temperature_band
+        type: categorical
+      - name: precipitation_band
+        type: categorical
+      - name: snow_band
+        type: categorical
+      - name: wind_band
+        type: categorical
+      - name: is_winter_weather
+        type: categorical
+      - name: is_severe_weather
+        type: categorical
+
+  - name: delay_reasons
+    model: ref('dim_delay_reason')
+    entities:
+      - name: delay_reason
+        type: primary
+        expr: hk_delay_reason
+    dimensions:
+      - name: reason_group
+        type: categorical
+
+  - name: times_of_day
+    model: ref('dim_time_of_day')
+    entities:
+      - name: time_of_day
+        type: primary
+        expr: time_key
+    dimensions:
+      - name: hour_of_day
+        type: categorical
+        expr: hour
+      - name: day_period
+        type: categorical
+      - name: is_rush_hour
+        type: categorical
+
+  - name: calendar_days
+    model: ref('dim_date')
+    entities:
+      - name: calendar_day
+        type: primary
+        expr: date_key
+    dimensions:
+      - name: day_name
+        type: categorical
+      - name: is_weekend
+        type: categorical
+      - name: is_public_holiday_nationwide
+        type: categorical
+      - name: is_working_day_nationwide
+        type: categorical
+      - name: school_holiday_state_count
+        type: categorical
+
+metrics:
+  # building blocks: one simple metric per measure (ratio metrics reference metrics)
+  - name: stop_event_count
+    type: simple
+    type_params:
+      measure: stop_event_count
+
+  - name: cancelled_stop_event_count
+    type: simple
+    type_params:
+      measure: cancelled_stop_event_count
+
+  - name: arrival_count
+    type: simple
+    type_params:
+      measure: arrival_count
+
+  - name: on_time_arrival_count
+    type: simple
+    type_params:
+      measure: on_time_arrival_count
+
+  - name: arrival_delay_min_sum
+    type: simple
+    type_params:
+      measure: arrival_delay_min_sum
+
+  - name: scored_forecast_count
+    type: simple
+    type_params:
+      measure: scored_forecast_count
+
+  - name: abs_forecast_error_min_sum
+    type: simple
+    type_params:
+      measure: abs_forecast_error_min_sum
+
+  - name: forecast_error_min_sum
+    type: simple
+    type_params:
+      measure: forecast_error_min_sum
+
+  - name: db_scope_arrival_count
+    type: simple
+    type_params:
+      measure: db_scope_arrival_count
+
+  - name: db_scope_on_time_arrival_count
+    type: simple
+    type_params:
+      measure: db_scope_on_time_arrival_count
+
+  - name: punctuality_rate
+    label: Punctuality rate (< 6 min)
+    description: Share of arrivals that took place less than 6 minutes late (DB's definition). Fraction 0..1.
+    type: ratio
+    type_params:
+      numerator: on_time_arrival_count
+      denominator: arrival_count
+
+  - name: avg_delay_min
+    label: Average arrival delay (min)
+    description: Mean final arrival delay of arrivals that took place (early arrivals count negative).
+    type: ratio
+    type_params:
+      numerator: arrival_delay_min_sum
+      denominator: arrival_count
+
+  - name: cancellation_rate
+    label: Cancellation rate
+    description: Share of planned stop events (arrivals and departures) that were cancelled.
+    type: ratio
+    type_params:
+      numerator: cancelled_stop_event_count
+      denominator: stop_event_count
+
+  - name: forecast_mae
+    label: Forecast MAE (min)
+    description: >
+      Mean absolute error of DB's delay forecasts against the actual delay. Group by
+      forecast_version__lead_time_bucket for forecast_mae_by_lead_time.
+    type: ratio
+    type_params:
+      numerator: abs_forecast_error_min_sum
+      denominator: scored_forecast_count
+
+  - name: forecast_bias_min
+    label: Forecast bias (min)
+    description: Mean signed error (forecast minus actual). Negative = DB underestimates the delay.
+    type: ratio
+    type_params:
+      numerator: forecast_error_min_sum
+      denominator: scored_forecast_count
+
+  - name: db_scope_punctuality_rate
+    label: Punctuality in DB's scope
+    description: Our punctuality for DB-group trains only, the scope of DB's official statistic. Fraction 0..1.
+    type: ratio
+    type_params:
+      numerator: db_scope_on_time_arrival_count
+      denominator: db_scope_arrival_count
+
+  - name: official_punctuality
+    label: DB official punctuality (%)
+    type: simple
+    type_params:
+      measure: official_punctuality_pct
+
+  - name: punctuality_gap_vs_official
+    label: Punctuality gap vs DB official (pp)
+    description: >
+      Our punctuality in DB's scope minus DB's published value, in percentage points, per month
+      and db_segment. Only meaningful for complete months (is_complete_month).
+    type: derived
+    type_params:
+      expr: 100 * ours - official
+      metrics:
+        - name: db_scope_punctuality_rate
+          alias: ours
+        - name: official_punctuality
+          alias: official
+
+saved_queries:
+  - name: forecast_mae_by_lead_time
+    description: How DB's forecast error shrinks as the train gets closer.
+    query_params:
+      metrics: [forecast_mae, forecast_bias_min, scored_forecast_count]
+      group_by:
+        - Dimension('forecast_version__lead_time_bucket')
+        - TimeDimension('metric_time', 'day')
+
+  - name: punctuality_vs_official_monthly
+    description: Our punctuality next to DB's official number, per month and segment.
+    query_params:
+      metrics: [db_scope_punctuality_rate, official_punctuality, punctuality_gap_vs_official]
+      group_by:
+        - TimeDimension('metric_time', 'month')
+        - Dimension('official_comparison__db_segment')
+        - Dimension('official_comparison__is_complete_month')
