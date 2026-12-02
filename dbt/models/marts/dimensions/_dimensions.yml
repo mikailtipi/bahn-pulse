@@ -59,3 +59,8 @@ models:
     columns:
       - name: weather_band_key
         data_tests: [unique, not_null]
+  - name: dim_disruption_event
+    description: Strikes and major construction works with affected stations (seeds ref_disruption_event*).
+    columns:
+      - name: disruption_event_key
+        data_tests: [unique, not_null]

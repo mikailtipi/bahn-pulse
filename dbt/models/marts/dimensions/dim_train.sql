@@ -6,7 +6,7 @@
   Incremental merge on hk_train: each run reads only the newest plan versions
   (sat_trip_stop_plan, 1 day before the last run's newest), so the cost stays flat.
   segment groups transport types; db_segment follows DB's official punctuality statistics
-  (Fernverkehr vs. Regionalverkehr incl. S-Bahn), for the comparison with DB's numbers.
+  (Fernverkehr vs. Nahverkehr incl. S-Bahn, as in ref_db_official_punctuality), for the comparison with DB's numbers.
 #}
 {{ config(
     materialized='incremental',
@@ -60,7 +60,7 @@ SELECT
     END AS segment,
     CASE
         WHEN transport_type IN ('HIGH_SPEED_TRAIN', 'INTERCITY_TRAIN', 'INTER_REGIONAL_TRAIN') THEN 'Fernverkehr'
-        WHEN transport_type IN ('REGIONAL_TRAIN', 'CITY_TRAIN') THEN 'Regionalverkehr'
+        WHEN transport_type IN ('REGIONAL_TRAIN', 'CITY_TRAIN') THEN 'Nahverkehr'
     END AS db_segment,
     line_name,
     {{ hash_key(['line_name']) }} AS hk_line,

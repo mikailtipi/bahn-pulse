@@ -1,0 +1,55 @@
+event_id,eva_number,role,evidence
+gs_hamburg_berlin_2025,8002549,endpoint,source
+gs_hamburg_berlin_2025,8011160,endpoint,source
+gs_hagen_wuppertal_koeln_2026,8000142,endpoint,source
+gs_hagen_wuppertal_koeln_2026,8000209,endpoint,source
+gs_troisdorf_wiesbaden_2026,8000135,endpoint,source
+gs_troisdorf_wiesbaden_2026,8000250,endpoint,source
+gs_troisdorf_wiesbaden_2026,8002104,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8003966,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8001083,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8001086,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8004366,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8003386,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8005074,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8000713,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8005970,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8001858,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8003660,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8000711,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8005062,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8003665,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8000276,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8000094,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8006036,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8006054,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8003351,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8004550,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8001130,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8004706,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8001983,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8003170,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8003241,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8005646,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8003216,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8003753,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8000288,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8006409,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8003751,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8004418,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8001763,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8001818,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8002635,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8004635,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8002212,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8000635,closed,no OpenBoards events 2026-11-26..28
+gs_troisdorf_wiesbaden_2026,8005213,closed,no OpenBoards events 2026-11-26..28
+works_koeln_duesseldorf_2026,8000207,endpoint,source
+works_koeln_duesseldorf_2026,8000085,endpoint,source
+works_lehrte_berlin_2026,8000226,endpoint,source
+works_lehrte_berlin_2026,8000152,endpoint,source
+works_lehrte_berlin_2026,8011160,endpoint,source
+works_kiel_luebeck_2026,8000199,endpoint,source
+works_kiel_luebeck_2026,8000237,endpoint,source
+works_fallersleben_oebisfelde_2026,8001957,endpoint,source
+works_fallersleben_oebisfelde_2026,8010261,endpoint,source

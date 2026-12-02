@@ -68,3 +68,87 @@ seeds:
           - accepted_values:
               arguments:
                 values: [infrastructure, rolling_stock, operations, staff, external, weather, construction, passengers, unknown]
+
+  - name: ref_db_official_punctuality
+    description: >
+      DB's published monthly punctuality (deutschebahn.com "Pünktlichkeitswerte"), copied from the
+      page as shown on retrieved_on. operational = betriebliche Pünktlichkeit: share of all
+      intermediate and terminal stops reached less than 6 min late (5:59), DB trains only
+      (Nahverkehr = DB Regio incl. all S-Bahnen). passenger = Reisendenpünktlichkeit (Fernverkehr
+      only, < 15 min at the booked destination). Our comparable number: arrivals of DB-operated
+      trains, final_time_type REAL. Add each new month by hand when DB publishes it (early next month).
+      2026-10 passenger: table and headline say 62.1, the body text says 62.3; 62.1 is kept.
+    config:
+      column_types:
+        month: varchar
+        segment: varchar
+        measure: varchar
+        punctuality_pct: double
+        source_url: varchar
+        retrieved_on: date
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month, segment, measure]
+    columns:
+      - name: segment
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Personenverkehr, Fernverkehr, Nahverkehr]
+      - name: measure
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [operational, passenger]
+
+  - name: ref_disruption_event
+    description: >
+      Strikes and major construction works, from official DB / DB InfraGO pages (source_url).
+      Dates are local, inclusive. Only events with published dates are listed: the 2026 corridors
+      Nürnberg–Regensburg and Obertraubling–Passau have no dates on the pages read (2026-12-02).
+      No strikes: GDL settled the 2026 round without strikes (peace obligation until early 2028),
+      EVG's contract runs to the end of 2027. closure_type unknown = the source does not say.
+    config:
+      column_types:
+        event_id: varchar
+        event_type: varchar
+        event_name: varchar
+        start_date: date
+        end_date: date
+        closure_type: varchar
+        traffic_affected: varchar
+        source_url: varchar
+        notes: varchar
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: event_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [strike, construction]
+
+  - name: ref_disruption_event_station
+    description: >
+      Stations affected by a disruption event. endpoint = named in the source; closed = station
+      without any OpenBoards event while the closure ran (evidence says when), i.e. derived from
+      our own data, not from the source.
+    config:
+      column_types: {event_id: varchar, eva_number: varchar, role: varchar, evidence: varchar}
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [event_id, eva_number]
+    columns:
+      - name: event_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('ref_disruption_event')
+                field: event_id
+      - name: role
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [endpoint, closed]
