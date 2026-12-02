@@ -56,3 +56,18 @@ END
 {% macro weather_band_key(temperature_band, precipitation_band, snow_band, wind_band, warning_level) -%}
 {{ hash_key([temperature_band, precipitation_band, snow_band, wind_band, warning_level]) }}
 {%- endmacro %}
+
+
+{# Minutes between knowing a forecast and the event; negative = learnt after the event. #}
+{% macro lead_time_bucket(minutes) -%}
+CASE
+    WHEN {{ minutes }} IS NULL THEN 'unknown'
+    WHEN {{ minutes }} < 0 THEN 'after event'
+    WHEN {{ minutes }} < 5 THEN '0-5'
+    WHEN {{ minutes }} < 15 THEN '5-15'
+    WHEN {{ minutes }} < 30 THEN '15-30'
+    WHEN {{ minutes }} < 60 THEN '30-60'
+    WHEN {{ minutes }} < 120 THEN '60-120'
+    ELSE '120+'
+END
+{%- endmacro %}

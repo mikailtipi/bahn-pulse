@@ -8,7 +8,7 @@
   The first version is valid from 1900-01-01: data before our first snapshot uses the oldest
   known description. Stations seen on OpenBoards but missing in StaDa get one version without
   master data. Unknown member: station_sk = hash of NULL (hk_station of a NULL EVA number).
-  tier = polling tier (config/station_tiers.csv), i.e. how precise knowledge time is there.
+  tier = polling tier of the StaDa station (config/station_tiers.csv), i.e. how precise knowledge time is there.
 #}
 WITH versions AS (
     SELECT
@@ -55,7 +55,7 @@ SELECT
     t.tier
 FROM stations AS s
 LEFT JOIN {{ ref('station_tiers') }} AS t
-    ON t.eva_number = s.eva_number
+    ON t.stada_number = CAST(s.station_number AS integer) -- all EVA numbers of a station share its tier
 
 UNION ALL
 

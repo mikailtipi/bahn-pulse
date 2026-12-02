@@ -1,0 +1,306 @@
+version: 2
+
+# Fact tests read only the last 3 days (config.where), so a daily test run stays cheap.
+models:
+  - name: fct_stop_event
+    description: Transaction fact, one row per stop event in its final state.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_trip_stop]
+          config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+    columns:
+      - name: station_sk
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_station'), field: station_sk}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: hk_train
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_train'), field: hk_train}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: hk_line
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_line'), field: hk_line}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: hk_operator
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_operator'), field: hk_operator}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: date_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: time_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_time_of_day'), field: time_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: weather_band_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_weather_band'), field: weather_band_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: disruption_event_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_disruption_event'), field: disruption_event_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: stop_status_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_stop_status'), field: stop_status_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: hk_delay_reason
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_delay_reason'), field: hk_delay_reason}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: origin_station_sk
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_station'), field: station_sk}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: destination_station_sk
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_station'), field: station_sk}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+  - name: fct_delay_forecast_history
+    description: Bitemporal fact, one row per stop event and forecast version (the star of the project).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_trip_stop, knowledge_valid_from]
+          config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+    columns:
+      - name: station_sk
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_station'), field: station_sk}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: hk_train
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_train'), field: hk_train}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: hk_line
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_line'), field: hk_line}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: hk_operator
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_operator'), field: hk_operator}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: date_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: time_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_time_of_day'), field: time_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: weather_band_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_weather_band'), field: weather_band_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: disruption_event_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_disruption_event'), field: disruption_event_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: stop_status_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_stop_status'), field: stop_status_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: lead_time_bucket
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['after event', '0-5', '5-15', '15-30', '30-60', '60-120', '120+']}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+  - name: fct_cancelled_stop
+    description: Factless fact, one row per cancelled stop event.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_trip_stop]
+          config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+    columns:
+      - name: station_sk
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_station'), field: station_sk}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: hk_train
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_train'), field: hk_train}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: hk_line
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_line'), field: hk_line}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: hk_operator
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_operator'), field: hk_operator}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: date_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: time_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_time_of_day'), field: time_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: weather_band_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_weather_band'), field: weather_band_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: disruption_event_key
+        data_tests:
+          - not_null:
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_disruption_event'), field: disruption_event_key}
+              config: {where: "final_event_utc > current_timestamp - INTERVAL '3' DAY"}
+  - name: fct_trip_lifecycle
+    description: Accumulating snapshot, one row per trip, rewritten while it runs.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_trip]
+          config: {where: "last_event_utc > current_timestamp - INTERVAL '3' DAY"}
+    columns:
+      - name: hk_train
+        data_tests:
+          - not_null:
+              config: {where: "last_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_train'), field: hk_train}
+              config: {where: "last_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: hk_operator
+        data_tests:
+          - not_null:
+              config: {where: "last_event_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_operator'), field: hk_operator}
+              config: {where: "last_event_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: lifecycle_status
+        data_tests:
+          - accepted_values:
+              arguments: {values: [running, completed, cancelled]}
+              config: {where: "last_event_utc > current_timestamp - INTERVAL '3' DAY"}
+  - name: fct_station_hourly_health
+    description: Periodic snapshot, one row per polled station and UTC hour (zero rows included).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [station_sk, hour_utc]
+          config: {where: "hour_utc > current_timestamp - INTERVAL '3' DAY"}
+    columns:
+      - name: station_sk
+        data_tests:
+          - not_null:
+              config: {where: "hour_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_station'), field: station_sk}
+              config: {where: "hour_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: date_key
+        data_tests:
+          - not_null:
+              config: {where: "hour_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+              config: {where: "hour_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: time_key
+        data_tests:
+          - not_null:
+              config: {where: "hour_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_time_of_day'), field: time_key}
+              config: {where: "hour_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: weather_band_key
+        data_tests:
+          - not_null:
+              config: {where: "hour_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_weather_band'), field: weather_band_key}
+              config: {where: "hour_utc > current_timestamp - INTERVAL '3' DAY"}
+      - name: disruption_event_key
+        data_tests:
+          - not_null:
+              config: {where: "hour_utc > current_timestamp - INTERVAL '3' DAY"}
+          - relationships:
+              arguments: {to: ref('dim_disruption_event'), field: disruption_event_key}
+              config: {where: "hour_utc > current_timestamp - INTERVAL '3' DAY"}
