@@ -1,0 +1,24 @@
+{
+  "name": "bahn-pulse-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bahn Pulse public dashboard: Evidence.dev static site built from exported gold CSVs.",
+  "type": "module",
+  "scripts": {
+    "sources": "SEND_ANONYMOUS_USAGE_STATS=no evidence sources",
+    "dev": "SEND_ANONYMOUS_USAGE_STATS=no evidence dev",
+    "build": "SEND_ANONYMOUS_USAGE_STATS=no evidence build",
+    "preview": "SEND_ANONYMOUS_USAGE_STATS=no evidence preview"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@evidence-dev/core-components": "5.4.2",
+    "@evidence-dev/csv": "1.0.16",
+    "@evidence-dev/evidence": "40.1.8"
+  },
+  "devDependencies": {
+    "typescript": "5.4.2"
+  }
+}

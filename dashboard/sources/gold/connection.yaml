@@ -1,0 +1,4 @@
+# Each CSV in this folder becomes a table gold.<file name>. Written by python -m bahn_pulse.export.gold.
+name: gold
+type: csv
+options: {}

@@ -1,0 +1,35 @@
+version: 2
+
+# Gold: small aggregates for the public dashboard (Evidence.dev). Rebuilt on every run;
+# exported with `python -m bahn_pulse.export.gold`. Counts and sums only, so every roll-up
+# (week, whole period, segment) in the dashboard stays exact.
+models:
+  - name: gold_forecast_horizon
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [event_date, segment, tier, event_type, horizon_min]
+  - name: gold_daily_punctuality
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [planned_date, segment, db_segment, is_db_group]
+  - name: gold_hourly_profile
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hour_local, is_weekend, segment]
+  - name: gold_station_summary
+    columns:
+      - name: station_number
+        data_tests: [unique, not_null]
+  - name: gold_delay_reasons
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [planned_date, segment, reason_group]
+  - name: gold_weather_impact
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [segment, temperature_band, precipitation_band, snow_band, wind_band]

@@ -1,0 +1,7 @@
+# Evidence.dev (open source framework, static build). Data: CSV exports of the gold tables
+# (python -m bahn_pulse.export.gold); no warehouse connection at build time.
+plugins:
+  components:
+    "@evidence-dev/core-components": {}
+  datasources:
+    "@evidence-dev/csv": {}
