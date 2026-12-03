@@ -154,10 +154,15 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
 
     logging.getLogger().setLevel(logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    from bahn_pulse.ingestion.dwd_extract import extract_all
+
+    s3 = boto3.client("s3")
     with _client() as client:
-        stats = sync(client, s3=boto3.client("s3"), bucket=bronze_bucket())
+        stats = sync(client, s3=s3, bucket=bronze_bucket())
     log.info("dwd warnings stats=%s", stats)
-    return stats
+    # unpack the new zips (and anything stored but not yet extracted) for Athena
+    extracted = extract_all(s3, bronze_bucket())
+    return {**stats, "extracted": extracted["extracted"], "alerts": extracted["alerts"]}
 
 
 def main() -> None:

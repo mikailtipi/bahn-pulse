@@ -14,13 +14,25 @@ data "aws_iam_policy_document" "dwd_warnings" {
   }
 
   statement {
-    sid       = "ListBronzeDwd" # which packages are already copied?
+    sid       = "ExtractDwd" # bahn_pulse.ingestion.dwd_extract: zips -> JSON lines for Athena
+    actions   = ["s3:GetObject"]
+    resources = ["${module.bronze_bucket.arn}/dwd/*"]
+  }
+
+  statement {
+    sid       = "WriteDwdAlerts"
+    actions   = ["s3:PutObject"]
+    resources = ["${module.bronze_bucket.arn}/dwd_files/*"]
+  }
+
+  statement {
+    sid       = "ListBronzeDwd" # which packages are already copied / extracted?
     actions   = ["s3:ListBucket"]
     resources = [module.bronze_bucket.arn]
     condition {
       test     = "StringLike"
       variable = "s3:prefix"
-      values   = ["dwd/*"]
+      values   = ["dwd/*", "dwd_files/*"]
     }
   }
 

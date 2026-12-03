@@ -16,6 +16,9 @@ sources:
       - name: stada_stations_raw
         description: StaDa station master data, one response per file.
         meta: {loader: bahn_pulse.ingestion.stada_stations (manual)}
+      - name: dwd_alerts_raw
+        description: DWD CAP weather warnings, one alert per line (unpacked from the DWD zips by bahn-pulse-dwd-warnings).
+        meta: {loader: bahn-pulse-dwd-warnings (bahn_pulse.ingestion.dwd_extract)}
       - name: fasta_facilities_raw
         description: DB FaSta status of every elevator and escalator, one poll per file (every 15 min).
         meta: {loader: bahn-pulse-fasta}

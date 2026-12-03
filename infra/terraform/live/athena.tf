@@ -53,6 +53,11 @@ locals {
       hourly  = true
       comment = "One StaDa stations response per file"
     }
+    dwd_alerts_raw = {
+      prefix  = "dwd_files/alerts"
+      hourly  = true
+      comment = "DWD CAP warnings as JSON lines, one alert per line (bahn_pulse.ingestion.dwd_extract)"
+    }
     fasta_facilities_raw = {
       prefix  = "fasta/facilities"
       hourly  = true
