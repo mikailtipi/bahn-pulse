@@ -20,6 +20,7 @@ from typing import Any
 
 import boto3
 
+from bahn_pulse.metrics import put_metrics
 from bahn_pulse.openboards.client import OpenBoardsClient
 from bahn_pulse.openboards.limiter import TokenBucket
 from bahn_pulse.openboards.policy import POLICIES
@@ -58,6 +59,12 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
     shard = int(event["shard"]) if event.get("shard") is not None else None
     stats = asyncio.run(_run(tier, shard))
     log.info("tier=%d shard=%s stats=%s", tier, shard, stats)
+    if stats["requests"]:
+        # alarm bahn-pulse-openboards-api-errors (infra/terraform/live/alarms.tf) reads tier 1
+        put_metrics(
+            {"ErrorRate": (100.0 * stats["errors"] / stats["requests"], "Percent")},
+            {"Tier": str(tier)},
+        )
     if stats["requests"] and stats["errors"] / stats["requests"] > MAX_ERROR_SHARE:
         # Fail the invocation so the Lambda Errors metric (and later an alarm) shows it.
         raise RuntimeError(f"Too many failed API calls in tier {tier}: {stats}")

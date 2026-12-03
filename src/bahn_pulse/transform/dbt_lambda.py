@@ -20,9 +20,12 @@ import multiprocessing.queues
 import os
 import shutil
 import threading
+import time
 from collections import Counter
 from pathlib import Path
 from typing import Any
+
+from bahn_pulse.metrics import put_metrics
 
 log = logging.getLogger(__name__)
 
@@ -101,6 +104,16 @@ def summarize(result: Any) -> dict[str, Any]:
     }
 
 
+def run_metrics(summary: dict[str, Any], seconds: float) -> dict[str, tuple[float, str]]:
+    """Test warnings, failed nodes (tests that failed, models that errored) and run time."""
+    statuses = summary["statuses"]
+    return {
+        "Warnings": (statuses.get("warn", 0), "Count"),
+        "Failures": (statuses.get("fail", 0) + statuses.get("error", 0), "Count"),
+        "DurationSeconds": (round(seconds, 1), "Seconds"),
+    }
+
+
 def handler(event: dict[str, Any] | None, context: Any) -> dict[str, Any]:
     logging.getLogger().setLevel(logging.INFO)
     os.environ.setdefault("DBT_SEND_ANONYMOUS_USAGE_STATS", "false")
@@ -111,8 +124,10 @@ def handler(event: dict[str, Any] | None, context: Any) -> dict[str, Any]:
 
     args = dbt_args(event, project_dir)
     log.info("dbt %s", " ".join(args))
+    started = time.monotonic()
     summary = summarize(dbtRunner().invoke(args))
     log.info("dbt result %s", summary)
+    put_metrics(run_metrics(summary, time.monotonic() - started))
     if not summary["success"]:
         # Fail the invocation so the run shows up as an error in CloudWatch metrics and alarms.
         raise RuntimeError(f"dbt failed: {summary}")

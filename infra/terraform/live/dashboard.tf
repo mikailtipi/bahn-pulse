@@ -47,7 +47,7 @@ resource "aws_cloudwatch_dashboard" "main" {
         height = 2
         properties = {
           markdown = join("", [
-            "## Bahn Pulse: ingestion (bronze)\n",
+            "## Bahn Pulse: ingestion (bronze), dbt and alerts\n",
             "7 loaders on EventBridge Scheduler -> Lambda -> S3 bronze. ",
             "[Lambda functions](${local.console}/lambda/home?region=${var.region}#/functions?f0=true&n0=false&op=and&v0=bahn-pulse) | ",
             "[Schedules](${local.console}/scheduler/home?region=${var.region}#schedules) | ",
@@ -174,6 +174,58 @@ resource "aws_cloudwatch_dashboard" "main" {
             " | filter @message like /ERROR|Status: timeout|Task timed out/",
             " | sort @timestamp desc | limit 30",
           ])
+        }
+      },
+      {
+        type   = "alarm"
+        x      = 0
+        y      = 26
+        width  = 8
+        height = 6
+        properties = {
+          title = "Alarms (e-mail via SNS bahn-pulse-alerts)"
+          alarms = [
+            aws_cloudwatch_metric_alarm.tier1_stopped.arn,
+            aws_cloudwatch_metric_alarm.api_errors.arn,
+            aws_cloudwatch_metric_alarm.lambda_errors.arn,
+            aws_cloudwatch_metric_alarm.dbt_failed.arn,
+            aws_cloudwatch_metric_alarm.dbt_not_run.arn,
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 8
+        y      = 26
+        width  = 8
+        height = 6
+        properties = {
+          title       = "OpenBoards failed calls (%, per run average)"
+          region      = var.region
+          view        = "timeSeries"
+          stat        = "Average"
+          period      = 600
+          metrics     = [for t in ["1", "2", "3"] : ["BahnPulse", "ErrorRate", "Tier", t, { label = "tier ${t}" }]]
+          annotations = { horizontal = [{ label = "alarm (tier 1, 30 min)", value = 20 }] }
+          yAxis       = { left = { min = 0, max = 100 } }
+        }
+      },
+      {
+        type   = "metric"
+        x      = 16
+        y      = 26
+        width  = 8
+        height = 6
+        properties = {
+          title  = "dbt runs: test warnings, failures, duration"
+          region = var.region
+          view   = "timeSeries"
+          period = 86400
+          metrics = [
+            ["BahnPulse", "Warnings", { stat = "Maximum", label = "warnings" }],
+            ["BahnPulse", "Failures", { stat = "Maximum", label = "failures" }],
+            ["BahnPulse", "DurationSeconds", { stat = "Maximum", label = "duration (s)", yAxis = "right" }],
+          ]
         }
       },
     ]
