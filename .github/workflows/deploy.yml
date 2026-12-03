@@ -1,4 +1,5 @@
-# Deploy: after CI passed on main, build both Lambda packages and apply the live stack.
+# Deploy: after CI passed on main, build both Lambda packages and the Dagster image, then apply
+# the live stack. Runs on an arm64 runner: the Dagster image is arm64 (ECS Fargate Graviton).
 # Runs in the `production` environment, so every deploy waits for Miko's approval in GitHub.
 # Role bahn-pulse-gha-deploy (infra/terraform/bootstrap/github_oidc.tf) trusts only that
 # environment. A plan that would destroy anything stops, unless started by hand with
@@ -33,13 +34,14 @@ env:
   UV_VERSION: "0.13.9"
   TERRAFORM_VERSION: "1.17.2"
   AWS_REGION: eu-central-1
+  DAGSTER_REPO: bahn-pulse-dagster
 
 jobs:
   deploy:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     environment: production
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,12 +65,27 @@ jobs:
           uv sync --locked
           scripts/build_lambda.sh
           scripts/build_dbt_lambda.sh
+      - name: Build and push the Dagster image (skipped when ECR has this content)
+        id: image
+        run: |
+          tag=$(scripts/dagster_image_tag.sh)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if aws ecr describe-images --repository-name "$DAGSTER_REPO" --image-ids "imageTag=$tag" >/dev/null 2>&1; then
+            echo "Image $tag already in ECR"
+            exit 0
+          fi
+          registry=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          docker build --tag "$registry/$DAGSTER_REPO:$tag" .
+          docker push "$registry/$DAGSTER_REPO:$tag"
+          echo "### Dagster image $tag pushed" >> "$GITHUB_STEP_SUMMARY"
       - name: terraform plan
         working-directory: infra/terraform/live
         run: |
           terraform init -input=false
-          terraform plan -input=false -no-color -out=tfplan | tee plan.txt
-          deletes=$(terraform show -json tfplan | jq '[.resource_changes[] | select(.change.actions | index("delete"))] | length')
+          terraform plan -input=false -no-color -var "dagster_image_tag=${{ steps.image.outputs.tag }}" -out=tfplan | tee plan.txt
+          # a new image means a new task definition revision (ECS replaces it): not data loss
+          deletes=$(terraform show -json tfplan | jq '[.resource_changes[] | select(.type != "aws_ecs_task_definition") | select(.change.actions | index("delete"))] | length')
           echo "Resources to destroy or replace: $deletes"
           {
             echo "### Terraform plan"

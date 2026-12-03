@@ -15,7 +15,7 @@ def test_dbt_args_default_and_override():
         "--profiles-dir",
         "/work/dbt",
         "--target",
-        "lambda",
+        "aws",
     ]
     custom = dbt_lambda.dbt_args({"args": ["run", "-s", "staging"]}, project)
     assert custom[:3] == ["run", "-s", "staging"]

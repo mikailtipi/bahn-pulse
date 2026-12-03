@@ -15,8 +15,8 @@ bahn_pulse:
       aws_profile_name: "{{ env_var('AWS_PROFILE', 'bahn-pulse') }}"
       threads: 4
       num_retries: 3
-    # AWS Lambda (bahn-pulse-dbt): credentials come from the function's IAM role.
-    lambda:
+    # In AWS (Lambda bahn-pulse-dbt, Dagster task bahn-pulse-dagster): credentials come from the IAM role.
+    aws:
       type: athena
       region_name: eu-central-1
       database: awsdatacatalog

@@ -83,7 +83,7 @@ def dbt_args(event: dict[str, Any] | None, project_dir: Path) -> list[str]:
         "--profiles-dir",
         str(project_dir),
         "--target",
-        "lambda",
+        "aws",
     ]
 
 

@@ -13,7 +13,7 @@ dependencies = [
 
 [tool.uv]
 # dev + transform for local work; the Lambda package exports only [project] dependencies.
-default-groups = ["dev", "dbt", "transform"]
+default-groups = ["dev", "dbt", "orchestration", "transform"]
 
 [dependency-groups]
 dev = [
@@ -26,10 +26,15 @@ dbt = [
     "dbt-athena>=1.11.2",
     "dbt-core>=1.12,<1.13",
 ]
-transform = [
+# dbt + Dagster: what the nightly Dagster container needs (Dockerfile).
+orchestration = [
     { include-group = "dbt" },
     "dagster>=1.13",
     "dagster-dbt>=0.29",
+]
+# Local only: the Dagster UI and the MetricFlow CLI on top.
+transform = [
+    { include-group = "orchestration" },
     "dagster-webserver>=1.13",
     "dbt-metricflow>=0.16.0",
 ]

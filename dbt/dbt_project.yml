@@ -59,5 +59,6 @@ vars:
   staging_retention_days: 30 # staging keeps this many days; bronze keeps everything
   dv_overlap_hours: 1 # each vault load re-reads this much before its last window (late rows)
   bv_settle_hours: 3 # a stop event is final this long after its last known time (polls reach 1 h back)
+  bv_dedup_lookback_hours: 72 # BV NOT EXISTS range: covers DB's 24 h early REAL times that get corrected later
   fact_lookback_hours: 48 # facts re-merge this much before their newest row (late weather, messages)
   fact_max_days: 7 # days of events per fact run (backfill = several runs)

@@ -1,14 +1,15 @@
-# dbt in Lambda: `dbt build` once a day at 03:30 UTC (staging, Raw Vault, later the marts).
+# dbt in Lambda: reloads the seeds after a deploy that changed config/ (deploy workflow) and
+# takes manual runs, e.g. {"args": ["build", "--select", "staging"]}. The daily `dbt build`
+# runs in the nightly Dagster task (dagster.tf) since 2026-12-03; until then this Lambda ran it
+# on its own schedule (bahn-pulse-dbt-daily).
 # Daily, not hourly: Athena bills at least 10 MB per query and a run has ~200 queries, so an
 # hourly run cost ~$12/month (measured 2026-12-01); daily is ~$1. The dashboard is a static
-# snapshot, so a day of latency costs nothing. 03:30 is after Open-Meteo loads yesterday (02:30).
+# snapshot, so a day of latency costs nothing.
 # Package: scripts/build_dbt_lambda.sh -> build/lambda-dbt (dbt-core, dbt-athena, the dbt project).
 # The work runs in Athena; the function only waits for queries, so it needs little memory.
 #
 # Overlap: incremental staging appends the next bronze hours, so two runs at once would load the
-# same hours twice. The 15 min timeout is far below the daily interval, and neither Lambda nor
-# the scheduler retries, so runs never overlap. (Reserved concurrency would make that explicit,
-# but the account's concurrency limit of 10 leaves nothing to reserve.)
+# same hours twice. Start manual runs away from 03:30 UTC (the nightly run takes ~10 minutes).
 
 data "archive_file" "dbt" {
   type        = "zip"
@@ -158,41 +159,7 @@ resource "aws_lambda_function_event_invoke_config" "dbt" {
   maximum_retry_attempts = 0 # a retry could overlap a manual run; the next day catches up
 }
 
-data "aws_iam_policy_document" "scheduler_dbt" {
-  statement {
-    actions   = ["lambda:InvokeFunction"]
-    resources = [aws_lambda_function.dbt.arn]
-  }
-}
-
-resource "aws_iam_role_policy" "scheduler_dbt" {
-  name   = "invoke-dbt"
-  role   = aws_iam_role.scheduler.id
-  policy = data.aws_iam_policy_document.scheduler_dbt.json
-}
-
-resource "aws_scheduler_schedule" "dbt" {
-  name                         = "bahn-pulse-dbt-daily"
-  schedule_expression          = "cron(30 3 * * ? *)"
-  schedule_expression_timezone = "UTC"
-  state                        = var.dbt_enabled ? "ENABLED" : "DISABLED"
-
-  flexible_time_window {
-    mode = "OFF"
-  }
-
-  target {
-    arn      = aws_lambda_function.dbt.arn
-    role_arn = aws_iam_role.scheduler.arn
-    input    = jsonencode({})
-
-    retry_policy {
-      maximum_retry_attempts = 0
-    }
-  }
-}
-
 output "dbt_function" {
-  description = "Lambda that runs dbt build once a day."
+  description = "Lambda that runs dbt on demand (seeds after a deploy, manual runs)."
   value       = aws_lambda_function.dbt.function_name
 }

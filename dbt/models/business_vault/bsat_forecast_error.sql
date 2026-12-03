@@ -47,6 +47,6 @@ FROM v
 WHERE NOT EXISTS (
     SELECT 1 FROM {{ this }} AS t
     WHERE t.hk_trip_stop = v.hk_trip_stop
-        AND t.final_event_utc > TIMESTAMP '{{ w["start"] }}' - INTERVAL '{{ var("bv_settle_hours") + 1 }}' HOUR
+        AND t.final_event_utc > TIMESTAMP '{{ w["start"] }}' - INTERVAL '{{ var("bv_dedup_lookback_hours") }}' HOUR
 )
 {%- endif %}

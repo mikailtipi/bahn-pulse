@@ -44,21 +44,21 @@ flowchart LR
   subgraph AWS["AWS (Terraform, eu-central-1)"]
     EB["EventBridge Scheduler"] --> L["Lambda loaders<br/>Python 3.12, arm64<br/>token-bucket rate limit"]
     L --> B[("Bronze S3<br/>raw JSON / zip<br/>append-only")]
-    B --> DBT["dbt-athena<br/>(Lambda, daily)"]
+    EB --> DG["Dagster job 'nightly'<br/>ECS Fargate task, daily<br/>source checks + dbt-athena"]
+    B --> DG
     subgraph LH["Lakehouse: Iceberg on S3, Glue catalog, Athena"]
       STG["Staging"] --> RV["Raw Vault<br/>hubs, links, satellites"]
       RV --> BV["Business Vault<br/>delay, forecast error,<br/>PIT, bridge"]
       BV --> M["Kimball marts<br/>5 facts, SCD2 dims,<br/>MetricFlow metrics"]
       M --> G["Gold summaries"]
     end
-    DBT --> LH
+    DG --> LH
     CW["CloudWatch alarms<br/>SNS e-mail"]
   end
 
   OB & ST & GT & WX --> L
   G -->|"export CSV"| EV["Evidence.dev<br/>static site"] --> GP["GitHub Pages"]
   GH["GitHub Actions<br/>CI, plan, approved deploy (OIDC)"] -.-> AWS
-  DG["Dagster (local)<br/>lineage, asset checks"] -.-> LH
 ```
 
 | Layer | What it holds |
@@ -112,7 +112,7 @@ WHERE hk_trip_stop = :stop
 About 250 dbt tests and 10 singular tests (`dbt/tests/`) run in every daily build:
 reconciliation (fact rows = Business Vault rows per day), bitemporal integrity (versions gap-free,
 exactly one open version, knowledge ≤ load time), plausibility, volume (day vs. same weekday a week
-earlier) and timeliness. Dagster shows every dbt test as an asset check, plus freshness checks on
+earlier) and timeliness. Dagster runs every dbt test as an asset check, plus freshness checks on
 each bronze source and an API-health check on the OpenBoards calls.
 
 ## Operations
@@ -120,10 +120,10 @@ each bronze source and an API-health check on the OpenBoards calls.
 | What | How |
 |---|---|
 | Ingestion | 9 Lambda functions on EventBridge Scheduler: OpenBoards tier 1 every 2 min, tier 2 every 10 min, tier 3 hourly in 4 shards (~9,600 calls/h, under DB's 10 req/s), FaSta every 15 min, DWD hourly, Open-Meteo and GTFS daily, StaDa and holidays weekly. |
-| Transformation | `dbt build` in a Lambda once a day (03:30 UTC). Incremental everywhere; Iceberg tables. |
+| Transformation | Dagster job `nightly` in an ECS Fargate task once a day (03:30 UTC): source checks, then `dbt build` with every test as an asset check. The container exits after the run; run history is Dagster's SQLite storage kept in S3 (`scripts/dagster_aws_ui.sh` opens it in a local UI). Incremental everywhere; Iceberg tables. |
 | Secrets | DB API keys in SSM Parameter Store (SecureString), created by hand, never in code or Terraform state. |
-| CI/CD | GitHub Actions: lint, tests, `dbt parse`, MetricFlow validation, Lambda packages, Terraform validate on every push; `terraform plan` on pull requests; deploy after CI with a required reviewer, keyless via GitHub OIDC. |
-| Monitoring | CloudWatch dashboard, 5 alarms (poller stopped, API error rate, Lambda errors, dbt failed / not run) with e-mail via SNS; custom metrics as EMF log lines. |
+| CI/CD | GitHub Actions: lint, tests, `dbt parse`, MetricFlow validation, Lambda packages, Dagster image (arm64), Terraform validate on every push; `terraform plan` on pull requests; deploy after CI with a required reviewer, keyless via GitHub OIDC (pushes the image to ECR, then applies). |
+| Monitoring | CloudWatch dashboard, 5 alarms (poller stopped, API error rate, Lambda errors, nightly run failed / not run) with e-mail via SNS; custom metrics as EMF log lines (Lambdas) and PutMetricData (Dagster task). |
 | Cost | ~$0.13 per day on the AWS Free plan credits ([cost report](docs/cost-report.md), `python -m bahn_pulse.cost.report`). |
 
 ## Decisions
@@ -132,7 +132,7 @@ Architecture decision records in [`docs/adr/`](docs/adr/):
 
 1. [Data Vault 2.0 feeding Kimball marts](docs/adr/0001-data-vault-and-kimball.md)
 2. [Iceberg on S3 with Athena, not a warehouse service](docs/adr/0002-iceberg-and-athena.md)
-3. [Dagster for lineage and checks, EventBridge for schedules](docs/adr/0003-dagster.md)
+3. [Dagster runs the nightly build as an ephemeral task](docs/adr/0003-dagster.md)
 4. [Lambda + EventBridge for polling, not a server](docs/adr/0004-serverless-polling.md)
 5. [OpenBoards for realtime, GTFS for the plan](docs/adr/0005-openboards-and-gtfs.md)
 6. [A static dashboard on GitHub Pages](docs/adr/0006-static-dashboard.md)
@@ -141,9 +141,10 @@ Architecture decision records in [`docs/adr/`](docs/adr/):
 
 | Path | What |
 |---|---|
-| `src/bahn_pulse/` | Python: API clients, loaders (`ingestion/`, `openboards/`), dbt Lambda (`transform/`), Dagster definitions (`orchestration/`), gold export, cost report |
+| `src/bahn_pulse/` | Python: API clients, loaders (`ingestion/`, `openboards/`), dbt Lambda (`transform/`), Dagster definitions and the nightly entrypoint (`orchestration/`), gold export, cost report |
 | `dbt/` | dbt project: `models/{staging,raw_vault,business_vault,marts}`, own Data Vault macros (`macros/dv_loads.sql`), tests |
-| `infra/terraform/` | `bootstrap/` (state bucket, GitHub OIDC roles), `live/` (buckets, Lambdas, schedules, Glue, Athena, alarms), `modules/` |
+| `infra/terraform/` | `bootstrap/` (state bucket, GitHub OIDC roles), `live/` (buckets, Lambdas, ECS task, schedules, Glue, Athena, alarms), `modules/` |
+| `Dockerfile` | The Dagster + dbt image for the nightly task |
 | `dashboard/` | Evidence.dev pages and the exported gold CSVs |
 | `config/` | Station tiers, manual GTFS matches, seeds (DB official punctuality, disruption events, delay reason groups) |
 | `.github/workflows/` | CI, Terraform plan, deploy, GitHub Pages |
@@ -162,7 +163,8 @@ With an AWS account and DB API Marketplace keys (OpenBoards, StaDa, FaSta; free 
 export AWS_PROFILE=bahn-pulse
 cd infra/terraform/live && terraform init && terraform plan
 cd dbt && uv run dbt build                          # against Athena
-uv run dagster dev                                  # lineage UI on http://127.0.0.1:3000
+uv run dagster dev -m bahn_pulse.orchestration.definitions   # UI on http://127.0.0.1:3000
+scripts/dagster_aws_ui.sh                           # the same UI with the AWS run history
 uv run python -m bahn_pulse.export.gold             # gold tables -> dashboard/sources/gold
 cd dashboard && npm ci && npm run sources && npm run build
 ```

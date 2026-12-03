@@ -83,6 +83,18 @@ jobs:
             test "$size" -lt 52428800
           done
 
+  dagster-image:
+    name: Dagster image (arm64)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: docker build
+        run: docker build --tag bahn-pulse-dagster:ci .
+      - name: Nightly job loads in the image
+        run: >-
+          docker run --rm --entrypoint dagster bahn-pulse-dagster:ci
+          definitions validate -m bahn_pulse.orchestration.definitions
+
   terraform:
     name: terraform fmt + validate
     runs-on: ubuntu-24.04

@@ -1,0 +1,13 @@
+# Only pyproject.toml, uv.lock, README.md, src/, config/ and dbt/ go into the image.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!config/
+!dbt/
+**/__pycache__
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml

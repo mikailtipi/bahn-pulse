@@ -7,6 +7,10 @@
   OpenBoards boards reach at most 1 h into the past, so no poll can change it any more.
   Events are taken whose final time lies in (w.start, w.end] minus the settle hours, so every
   event is processed once (the 1 h window overlap is removed by the models' NOT EXISTS).
+  NOT EXISTS looks back var('bv_dedup_lookback_hours') (72) on the target: DB sometimes sends a
+  REAL time exactly 24 h before the plan and corrects it later, which moves the final time into a
+  later window; the event stays as first written (insert-only), with its delay out of range
+  (tested in tests/plausibility).
   Known gap: an event DB first shows after it was already final here is never loaded
   (1 of 2.7M events on 2026-11-26..28: a cancelled stop listed two days late).
 

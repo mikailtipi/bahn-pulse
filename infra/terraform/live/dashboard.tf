@@ -219,7 +219,7 @@ resource "aws_cloudwatch_dashboard" "main" {
         width  = 8
         height = 6
         properties = {
-          title  = "dbt runs: test warnings, failures, duration"
+          title  = "Nightly runs (Dagster + dbt): warnings, failures, duration"
           region = var.region
           view   = "timeSeries"
           period = 86400

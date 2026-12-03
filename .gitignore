@@ -56,3 +56,4 @@ dbt/dbt_packages/
 .dagster_home/
 .tmp_dagster_home_*/
 logs/
+.dagster_home_aws/

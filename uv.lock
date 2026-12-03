@@ -105,7 +105,7 @@ wheels = [
 name = "bahn-pulse"
 version = "0.1.0"
 source = { editable = "." }
-default-groups = ["dbt", "dev", "transform"]
+default-groups = ["dbt", "dev", "orchestration", "transform"]
 dependencies = [
     { name = "boto3" },
     { name = "httpx" },
@@ -121,6 +121,12 @@ dev = [
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "ruff" },
+]
+orchestration = [
+    { name = "dagster" },
+    { name = "dagster-dbt" },
+    { name = "dbt-athena" },
+    { name = "dbt-core" },
 ]
 transform = [
     { name = "dagster" },
@@ -147,6 +153,12 @@ dev = [
     { name = "pre-commit", specifier = ">=4" },
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.14" },
+]
+orchestration = [
+    { name = "dagster", specifier = ">=1.13" },
+    { name = "dagster-dbt", specifier = ">=0.29" },
+    { name = "dbt-athena", specifier = ">=1.11.2" },
+    { name = "dbt-core", specifier = ">=1.12,<1.13" },
 ]
 transform = [
     { name = "dagster", specifier = ">=1.13" },

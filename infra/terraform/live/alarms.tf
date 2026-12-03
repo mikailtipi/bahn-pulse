@@ -3,7 +3,7 @@
 # repository or the Terraform state:
 #   aws sns subscribe --topic-arn <alerts_topic_arn> --protocol email --notification-endpoint <address>
 # Cost: 5 alarms and 6 custom metrics (BahnPulse namespace, written as EMF log lines by the
-# Lambdas, src/bahn_pulse/metrics.py) stay inside the free tier (10 alarms, 10 metrics,
+# Lambdas, src/bahn_pulse/metrics.py, and with PutMetricData by the nightly Dagster task) stay inside the free tier (10 alarms, 10 metrics,
 # 1,000 e-mails a month). Budget alerts are separate (AWS Budgets, step 2).
 
 resource "aws_sns_topic" "alerts" {
@@ -67,14 +67,14 @@ resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
   alarm_actions       = local.alarm_actions
 }
 
-# The handler raises when dbt fails (a model error or a test with severity error).
+# The nightly Dagster task (and the dbt Lambda) report Failures after every run: failed dbt
+# tests with severity error, model errors, failed source checks (stale bronze, API errors).
 resource "aws_cloudwatch_metric_alarm" "dbt_failed" {
   alarm_name          = "bahn-pulse-dbt-failed"
-  alarm_description   = "The dbt run failed (model error or failing test). Logs: /aws/lambda/bahn-pulse-dbt, line 'dbt result'."
-  namespace           = "AWS/Lambda"
-  metric_name         = "Errors"
-  dimensions          = { FunctionName = aws_lambda_function.dbt.function_name }
-  statistic           = "Sum"
+  alarm_description   = "The nightly run failed or a check with severity error failed. Logs: /ecs/bahn-pulse-dagster, line 'dagster result' (or /aws/lambda/bahn-pulse-dbt for manual runs)."
+  namespace           = "BahnPulse"
+  metric_name         = "Failures"
+  statistic           = "Maximum"
   period              = 3600
   evaluation_periods  = 1
   comparison_operator = "GreaterThanOrEqualToThreshold"
@@ -83,14 +83,14 @@ resource "aws_cloudwatch_metric_alarm" "dbt_failed" {
   alarm_actions       = local.alarm_actions
 }
 
-# Daily run at 03:30 UTC: no invocation in any of the last 26 hours = schedule broken.
+# Daily run at 03:30 UTC: no run reported in any of the last 26 hours = schedule broken or the
+# task died before it could report (e.g. out of memory).
 resource "aws_cloudwatch_metric_alarm" "dbt_not_run" {
   alarm_name          = "bahn-pulse-dbt-not-run"
-  alarm_description   = "dbt did not run for 26 hours (daily at 03:30 UTC). Warehouse is getting stale."
-  namespace           = "AWS/Lambda"
-  metric_name         = "Invocations"
-  dimensions          = { FunctionName = aws_lambda_function.dbt.function_name }
-  statistic           = "Sum"
+  alarm_description   = "No nightly run reported for 26 hours (Dagster task daily at 03:30 UTC). Warehouse is getting stale."
+  namespace           = "BahnPulse"
+  metric_name         = "DurationSeconds"
+  statistic           = "SampleCount"
   period              = 3600
   evaluation_periods  = 26
   datapoints_to_alarm = 26

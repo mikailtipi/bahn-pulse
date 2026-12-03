@@ -11,7 +11,13 @@ variable "poller_enabled" {
 }
 
 variable "dbt_enabled" {
-  description = "Switch the hourly dbt run on or off without destroying anything."
+  description = "Switch the nightly Dagster run (dbt build) on or off without destroying anything."
   type        = bool
   default     = true
+}
+
+variable "dagster_image_tag" {
+  description = "Tag of the Dagster image in ECR (scripts/dagster_image_tag.sh). null = newest image."
+  type        = string
+  default     = null
 }
