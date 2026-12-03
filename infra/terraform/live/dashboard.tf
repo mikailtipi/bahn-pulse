@@ -11,6 +11,7 @@ locals {
       "dwd-warnings" = aws_lambda_function.dwd_warnings.function_name
       holidays       = aws_lambda_function.holidays.function_name
       stada          = aws_lambda_function.stada.function_name
+      fasta          = aws_lambda_function.fasta.function_name
       dbt            = aws_lambda_function.dbt.function_name
     }
   )
@@ -22,6 +23,7 @@ locals {
       aws_cloudwatch_log_group.dwd_warnings.name,
       aws_cloudwatch_log_group.holidays.name,
       aws_cloudwatch_log_group.stada.name,
+      aws_cloudwatch_log_group.fasta.name,
       aws_cloudwatch_log_group.dbt.name,
     ]
   )
@@ -48,7 +50,7 @@ resource "aws_cloudwatch_dashboard" "main" {
         properties = {
           markdown = join("", [
             "## Bahn Pulse: ingestion (bronze), dbt and alerts\n",
-            "7 loaders on EventBridge Scheduler -> Lambda -> S3 bronze. ",
+            "8 loaders on EventBridge Scheduler -> Lambda -> S3 bronze. ",
             "[Lambda functions](${local.console}/lambda/home?region=${var.region}#/functions?f0=true&n0=false&op=and&v0=bahn-pulse) | ",
             "[Schedules](${local.console}/scheduler/home?region=${var.region}#schedules) | ",
             "[Athena query editor](${local.console}/athena/home?region=${var.region}#/query-editor) | ",

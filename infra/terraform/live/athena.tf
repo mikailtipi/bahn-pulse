@@ -53,6 +53,11 @@ locals {
       hourly  = true
       comment = "One StaDa stations response per file"
     }
+    fasta_facilities_raw = {
+      prefix  = "fasta/facilities"
+      hourly  = true
+      comment = "One FaSta poll (all elevators and escalators) per file, every 15 min"
+    }
     holidays_school_raw = {
       prefix  = "openholidays/school_holidays"
       hourly  = true

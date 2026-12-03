@@ -72,6 +72,14 @@ BRONZE_DATASETS = (
         "DB StaDa station master data.",
     ),
     BronzeDataset(
+        "fasta_facilities_raw",
+        "fasta/facilities",
+        "bahn-pulse-fasta",
+        "every 15 min",
+        timedelta(minutes=45),
+        "DB FaSta status of every elevator and escalator.",
+    ),
+    BronzeDataset(
         "gtfs_fv_free",
         "gtfs/fv_free",
         "bahn-pulse-gtfs",

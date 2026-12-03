@@ -16,6 +16,9 @@ sources:
       - name: stada_stations_raw
         description: StaDa station master data, one response per file.
         meta: {loader: bahn_pulse.ingestion.stada_stations (manual)}
+      - name: fasta_facilities_raw
+        description: DB FaSta status of every elevator and escalator, one poll per file (every 15 min).
+        meta: {loader: bahn-pulse-fasta}
       - name: holidays_school_raw
         description: OpenHolidays school holidays, weekly snapshot.
         meta: {loader: bahn-pulse-holidays}
