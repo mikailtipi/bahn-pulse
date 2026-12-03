@@ -49,3 +49,9 @@ select * from ${stations} where tier = 1 order by punctuality
     <Column id=avg_delay_min title="Avg. delay (min)" fmt=num1 />
     <Column id=cancellation_rate title="Cancelled" fmt=pct1 />
 </DataTable>
+
+<style>
+  :global(.__evidence-leaflet-tile-layer__) {
+    filter: grayscale(1) opacity(0.55);
+  }
+</style>

@@ -1,8 +1,9 @@
 exported_at_utc,table_name,row_count
-2026-12-03 07:19:51,gold_forecast_horizon,1296
-2026-12-03 07:19:51,gold_daily_punctuality,57
-2026-12-03 07:19:51,gold_hourly_profile,144
-2026-12-03 07:19:51,gold_station_summary,5168
-2026-12-03 07:19:51,gold_delay_reasons,235
-2026-12-03 07:19:51,gold_weather_impact,63
-2026-12-03 07:19:51,agg_punctuality_vs_official,6
+2026-12-03 07:40:00,gold_forecast_horizon,1296
+2026-12-03 07:40:00,gold_daily_punctuality,57
+2026-12-03 07:40:00,gold_hourly_profile,144
+2026-12-03 07:40:00,gold_station_summary,5168
+2026-12-03 07:40:00,gold_delay_reasons,235
+2026-12-03 07:40:00,gold_weather_impact,63
+2026-12-03 07:40:00,gold_segment_delay,6239
+2026-12-03 07:40:00,agg_punctuality_vs_official,6
