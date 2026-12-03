@@ -124,3 +124,15 @@ models:
         data_tests:
           - not_null:
               config: {where: "journey_date > current_date - INTERVAL '5' DAY"}
+  - name: bv_station_weather_warning
+    description: DWD warnings per station with validity after Update/Cancel (valid_from = onset, valid_to = expiry or replacement).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [hk_station, warning_id]}
+      - dbt_utils.expression_is_true:
+          arguments: {expression: "valid_from < valid_to"}
+    columns:
+      - name: severity_level
+        data_tests:
+          - accepted_values:
+              arguments: {values: [1, 2, 3, 4], quote: false}

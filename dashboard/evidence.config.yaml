@@ -5,3 +5,6 @@ plugins:
     "@evidence-dev/core-components": {}
   datasources:
     "@evidence-dev/csv": {}
+# Published on GitHub Pages at https://mikailtipi.github.io/bahn-pulse/ (step 24)
+deployment:
+  basePath: /bahn-pulse

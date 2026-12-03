@@ -64,3 +64,15 @@ models:
     columns:
       - name: disruption_event_key
         data_tests: [unique, not_null]
+  - name: dim_facility
+    description: Elevators and escalators (FaSta), SCD2 over description and status; an outage is a version with is_out_of_service.
+    columns:
+      - name: facility_sk
+        data_tests: [unique, not_null]
+      - name: state
+        data_tests:
+          - accepted_values:
+              arguments: {values: [ACTIVE, INACTIVE, UNKNOWN]}
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [hk_facility, valid_from]}

@@ -5,13 +5,13 @@
   every loader run that started in it has written its file; the slowest run (tier 3 shard at :50)
   ends a few minutes after the hour, so we wait `bronze_settle_minutes` after the hour ends.
 
-  First run: from var('openboards_start'). Later runs: the hour after the newest one in the
-  target table. At most var('bronze_max_hours') hours per run, so one run never scans more
+  First run: from var(start_var) (default 'openboards_start'; FaSta has 'fasta_start').
+  Later runs: the hour after the newest one in the target table. At most var('bronze_max_hours') hours per run, so one run never scans more
   than about that many hours of raw JSON (one OpenBoards day is ~1.1 GB; the workgroup caps a
   query at 10 GB). A backfill is just several runs in a row.
 #}
 
-{% macro bronze_hour_batch() %}
+{% macro bronze_hour_batch(start_var='openboards_start') %}
   {% set dtm = modules.datetime %}
   {% set fmt = '%Y-%m-%d-%H' %}
   {% set one_hour = dtm.timedelta(hours=1) %}
@@ -31,7 +31,7 @@
   {% if last %}
     {% set start = dtm.datetime.strptime(last, fmt) + one_hour %}
   {% else %}
-    {% set start = dtm.datetime.strptime(var('openboards_start'), fmt) %}
+    {% set start = dtm.datetime.strptime(var(start_var), fmt) %}
   {% endif %}
 
   {% set now = dtm.datetime.utcnow() %}

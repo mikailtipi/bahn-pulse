@@ -1,8 +1,9 @@
 {#
   Junk dimension of weather conditions at a station in an hour: temperature, precipitation,
   snow and wind gust bands (macros/mart_keys.sql, from Open-Meteo hourly data) and the DWD
-  warning level (0 = none, 1 minor, 2 moderate, 3 severe, 4 extreme; filled once the DWD
-  warnings are in the vault, 0 until then). Every combination is a row, so any fact row finds
+  warning level (0 = none, 1 minor, 2 moderate, 3 severe, 4 extreme: the highest DWD warning
+  valid at the station in that hour, bv_station_weather_warning). Every combination is a row,
+  so any fact row finds
   its key: weather_band_key(temperature_band(t), ...).
 #}
 WITH combos AS (

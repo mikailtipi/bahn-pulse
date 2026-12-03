@@ -2,6 +2,10 @@
 title: Rail network
 ---
 
+<script>
+    const segmentsUrl = addBasePath('/segments.geojson');
+</script>
+
 Where do trains **lose time**? Every line is one hop between two neighbouring stations, coloured
 by the average delay a train gains on it: arrival delay at the next station minus departure delay
 at the station before. Only hops where DB reported actual times (REAL) at both ends, and only
@@ -48,10 +52,10 @@ select * from ${segments} where band = 'loses_much'
 <span style="color:#b2182b">■</span> loses more than 1 min (average per train)
 
 <BaseMap height=650 basemap={'https://tile.openstreetmap.org/{z}/{x}/{y}.png'} attribution='&copy; OpenStreetMap contributors' legend=false>
-    <Areas data={neutral} geoJsonUrl='/segments.geojson' geoId=segment_id areaCol=segment_id borderColor='#a0a0a0' borderWidth=1.5 legend=false tooltip={[{id: 'segment', showColumnName: false, valueClass: 'font-bold'}, {id: 'trains', fmt: 'num0'}, {id: 'gained_min', title: 'Delay gained (min)', fmt: 'num2'}, {id: 'punctuality', title: 'On time at arrival', fmt: 'pct1'}]} />
-    <Areas data={recovers} geoJsonUrl='/segments.geojson' geoId=segment_id areaCol=segment_id borderColor='#2166ac' borderWidth=2.5 legend=false tooltip={[{id: 'segment', showColumnName: false, valueClass: 'font-bold'}, {id: 'trains', fmt: 'num0'}, {id: 'gained_min', title: 'Delay gained (min)', fmt: 'num2'}, {id: 'punctuality', title: 'On time at arrival', fmt: 'pct1'}]} />
-    <Areas data={loses} geoJsonUrl='/segments.geojson' geoId=segment_id areaCol=segment_id borderColor='#f4a582' borderWidth=2.5 legend=false tooltip={[{id: 'segment', showColumnName: false, valueClass: 'font-bold'}, {id: 'trains', fmt: 'num0'}, {id: 'gained_min', title: 'Delay gained (min)', fmt: 'num2'}, {id: 'punctuality', title: 'On time at arrival', fmt: 'pct1'}]} />
-    <Areas data={loses_much} geoJsonUrl='/segments.geojson' geoId=segment_id areaCol=segment_id borderColor='#b2182b' borderWidth=3.5 legend=false tooltip={[{id: 'segment', showColumnName: false, valueClass: 'font-bold'}, {id: 'trains', fmt: 'num0'}, {id: 'gained_min', title: 'Delay gained (min)', fmt: 'num2'}, {id: 'punctuality', title: 'On time at arrival', fmt: 'pct1'}]} />
+    <Areas data={neutral} geoJsonUrl={segmentsUrl} geoId=segment_id areaCol=segment_id borderColor='#a0a0a0' borderWidth=1.5 legend=false tooltip={[{id: 'segment', showColumnName: false, valueClass: 'font-bold'}, {id: 'trains', fmt: 'num0'}, {id: 'gained_min', title: 'Delay gained (min)', fmt: 'num2'}, {id: 'punctuality', title: 'On time at arrival', fmt: 'pct1'}]} />
+    <Areas data={recovers} geoJsonUrl={segmentsUrl} geoId=segment_id areaCol=segment_id borderColor='#2166ac' borderWidth=2.5 legend=false tooltip={[{id: 'segment', showColumnName: false, valueClass: 'font-bold'}, {id: 'trains', fmt: 'num0'}, {id: 'gained_min', title: 'Delay gained (min)', fmt: 'num2'}, {id: 'punctuality', title: 'On time at arrival', fmt: 'pct1'}]} />
+    <Areas data={loses} geoJsonUrl={segmentsUrl} geoId=segment_id areaCol=segment_id borderColor='#f4a582' borderWidth=2.5 legend=false tooltip={[{id: 'segment', showColumnName: false, valueClass: 'font-bold'}, {id: 'trains', fmt: 'num0'}, {id: 'gained_min', title: 'Delay gained (min)', fmt: 'num2'}, {id: 'punctuality', title: 'On time at arrival', fmt: 'pct1'}]} />
+    <Areas data={loses_much} geoJsonUrl={segmentsUrl} geoId=segment_id areaCol=segment_id borderColor='#b2182b' borderWidth=3.5 legend=false tooltip={[{id: 'segment', showColumnName: false, valueClass: 'font-bold'}, {id: 'trains', fmt: 'num0'}, {id: 'gained_min', title: 'Delay gained (min)', fmt: 'num2'}, {id: 'punctuality', title: 'On time at arrival', fmt: 'pct1'}]} />
 </BaseMap>
 
 Lines are drawn straight between the two stations, not along the real track. Hops longer than

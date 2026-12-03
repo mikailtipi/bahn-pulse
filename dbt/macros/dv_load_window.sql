@@ -60,6 +60,16 @@ TBLPROPERTIES ('table_type' = 'ICEBERG')
         - dtm.timedelta(hours=initial_lookback_hours, seconds=1) %}
   {% endif %}
 
+  {# skip a gap without rows (e.g. a source that starts later than OpenBoards, like FaSta):
+     otherwise each run would only step bronze_max_hours through empty time #}
+  {% set first_ts = _scalar(
+      "SELECT min(" ~ ts_col ~ ") FROM " ~ source
+      ~ " WHERE " ~ ts_col ~ " > TIMESTAMP '" ~ start.strftime('%Y-%m-%d %H:%M:%S') ~ "'"
+  ) %}
+  {% if first_ts is not none and first_ts - dtm.timedelta(seconds=1) > start %}
+    {% set start = first_ts - dtm.timedelta(seconds=1) %}
+  {% endif %}
+
   {% set source_end = _scalar(
       "SELECT max(" ~ ts_col ~ ") FROM " ~ source
       ~ " WHERE " ~ ts_col ~ " > TIMESTAMP '" ~ start.strftime('%Y-%m-%d %H:%M:%S') ~ "'"

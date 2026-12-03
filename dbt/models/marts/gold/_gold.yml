@@ -32,7 +32,7 @@ models:
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: [segment, temperature_band, precipitation_band, snow_band, wind_band]
+            combination_of_columns: [segment, temperature_band, precipitation_band, snow_band, wind_band, warning_level_name]
   - name: gold_segment_delay
     columns:
       - name: segment_id

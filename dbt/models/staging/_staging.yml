@@ -51,6 +51,31 @@ models:
               arguments: {values: [attribute, disruption, note, cause_code, quality_deviation]}
               config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}
 
+  - name: stg_dwd__alerts
+    description: DWD CAP weather warnings, one row per alert identifier, with DWD's warning level (severity_level 0-4).
+    columns:
+      - name: warning_id
+        data_tests: [unique, not_null]
+      - name: msg_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [Alert, Update, Cancel]}
+
+  - name: stg_fasta__facilities
+    description: One row per elevator/escalator per FaSta poll (every 15 min), with hash keys and hashdiffs.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [hk_facility, polled_at_utc]}
+          config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}
+    columns:
+      - name: equipment_number
+        data_tests: [not_null]
+      - name: state
+        data_tests:
+          - accepted_values:
+              arguments: {values: [ACTIVE, INACTIVE, UNKNOWN]}
+              config: {where: "polled_at_utc > current_timestamp - INTERVAL '1' DAY"}
+
   - name: stg_stada__stations
     description: StaDa stations, newest snapshot, one row per EVA number.
     columns:

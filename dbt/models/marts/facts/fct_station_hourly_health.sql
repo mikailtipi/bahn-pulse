@@ -15,6 +15,7 @@
     materialized='incremental',
     incremental_strategy='append',
     table_type='iceberg',
+    on_schema_change='append_new_columns',
     partitioned_by=['day(hour_utc)'],
     pre_hook="{{ fact_delete_window('hour_utc') }}"
 ) }}
@@ -111,6 +112,10 @@ weather AS (
     WHERE hour_utc >= TIMESTAMP '{{ w["start"] }}' AND hour_utc <= TIMESTAMP '{{ w["end"] }}'
 ),
 
+warning AS (
+    {{ station_warning_hours(w['start'], w['end']) }}
+),
+
 disruption_station AS (
     SELECT d.disruption_event_key, d.event_id, d.start_date, d.end_date, s.eva_number
     FROM {{ ref('dim_disruption_event') }} AS d
@@ -125,12 +130,15 @@ joined AS (
         p.on_time_count, p.late_count, p.actual_time_count, p.delay_min_sum, p.max_delay_min,
         p.forecast_known_at_hour_start_count, p.forecast_late_at_hour_start_count, p.forecast_late_and_late_count,
         wx.temperature_2m, wx.precipitation_mm, wx.snowfall_cm, wx.wind_gusts_kmh,
-        wx.hk_station IS NOT NULL AS is_weather_known
+        wx.hk_station IS NOT NULL AS is_weather_known,
+        coalesce(wn.warning_level, 0) AS warning_level
     FROM grid AS g
     LEFT JOIN per_hour AS p
         ON p.station_sk = g.station_sk AND p.hour_utc = g.hour_utc
     LEFT JOIN weather AS wx
         ON wx.hk_station = g.hk_station AND wx.hour_utc = g.hour_utc
+    LEFT JOIN warning AS wn
+        ON wn.hk_station = g.hk_station AND wn.hour_utc = g.hour_utc
 ),
 
 with_disruption AS (
@@ -152,8 +160,9 @@ SELECT
     {{ time_key('hour_local') }} AS time_key,
     {{ weather_band_key(
         temperature_band('temperature_2m'), precipitation_band('precipitation_mm'),
-        snow_band('snowfall_cm'), wind_band('wind_gusts_kmh'), '0'
+        snow_band('snowfall_cm'), wind_band('wind_gusts_kmh'), 'warning_level'
     ) }} AS weather_band_key,
+    warning_level,
     coalesce(disruption_event_key, {{ unknown }}) AS disruption_event_key,
     tier,
     coalesce(planned_event_count, 0) AS planned_event_count,

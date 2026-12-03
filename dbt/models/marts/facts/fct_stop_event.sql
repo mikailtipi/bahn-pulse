@@ -7,7 +7,8 @@
   - date_key / time_key: planned time in German local time (punctuality is reported per
     planned day);
   - hk_delay_reason: the latest DB cause code shown for the stop (delay_reason_count says how
-    many there were); weather_band_key: station weather in the event's UTC hour;
+    many there were); weather_band_key: station weather in the event's UTC hour, including
+    the highest DWD warning level valid at the station in that hour (bv_station_weather_warning);
   - disruption_event_key: the station is part of a construction / strike event on that day.
   Delete + insert over the last 48 h (macros/fact_window.sql), because weather for the
   previous day arrives once a day: is_weather_known turns true on a later run.
@@ -17,6 +18,7 @@
     materialized='incremental',
     incremental_strategy='append',
     table_type='iceberg',
+    on_schema_change='append_new_columns',
     partitioned_by=['day(final_event_utc)'],
     pre_hook="{{ fact_delete_window('final_event_utc') }}"
 ) }}
@@ -67,6 +69,11 @@ weather AS (
         AND hour_utc <= TIMESTAMP '{{ w["end"] }}'
 ),
 
+-- highest DWD warning level valid at the station at any time in the event's UTC hour
+warning AS (
+    {{ station_warning_hours(w['start'], w['end']) }}
+),
+
 disruption_station AS (
     SELECT d.disruption_event_key, d.event_id, d.start_date, d.end_date, s.eva_number
     FROM {{ ref('dim_disruption_event') }} AS d
@@ -88,6 +95,7 @@ joined AS (
         wx.snowfall_cm,
         wx.wind_gusts_kmh,
         wx.hk_station IS NOT NULL AS is_weather_known,
+        coalesce(wn.warning_level, 0) AS warning_level,
         {{ to_local('coalesce(e.time_schedule_utc, e.final_event_utc)') }} AS planned_local
     FROM events AS e
     INNER JOIN {{ ref('link_trip_stop') }} AS l
@@ -97,6 +105,8 @@ joined AS (
     LEFT JOIN reasons AS r ON r.hk_trip_stop = e.hk_trip_stop
     LEFT JOIN weather AS wx
         ON wx.hk_station = l.hk_station AND wx.hour_utc = date_trunc('hour', e.final_event_utc)
+    LEFT JOIN warning AS wn
+        ON wn.hk_station = l.hk_station AND wn.hour_utc = date_trunc('hour', e.final_event_utc)
     WHERE l.load_dts > {{ ctx_from }}
 ),
 
@@ -141,8 +151,9 @@ SELECT
     coalesce(k.hk_delay_reason, {{ unknown }}) AS hk_delay_reason,
     {{ weather_band_key(
         temperature_band('k.temperature_2m'), precipitation_band('k.precipitation_mm'),
-        snow_band('k.snowfall_cm'), wind_band('k.wind_gusts_kmh'), '0'
+        snow_band('k.snowfall_cm'), wind_band('k.wind_gusts_kmh'), 'k.warning_level'
     ) }} AS weather_band_key,
+    k.warning_level,
     coalesce(k.disruption_event_key, {{ unknown }}) AS disruption_event_key,
     k.eva_number,
     k.time_schedule_utc AS planned_utc,

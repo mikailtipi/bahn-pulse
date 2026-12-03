@@ -53,6 +53,7 @@ flags:
 
 vars:
   openboards_start: "2026-11-24-16" # first bronze hour (YYYY-MM-DD-HH, UTC) for a full refresh
+  fasta_start: "2026-12-03-08" # first FaSta bronze hour
   bronze_max_hours: 48 # hours of raw JSON per incremental run (~2.2 GB of OpenBoards)
   bronze_settle_minutes: 20 # wait after an hour ends before loading it
   staging_retention_days: 30 # staging keeps this many days; bronze keeps everything

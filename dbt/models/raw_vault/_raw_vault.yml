@@ -39,6 +39,13 @@ models:
         data_tests: [unique, not_null]
       - name: administration_id
         data_tests: [not_null]
+  - name: hub_facility
+    description: Elevators and escalators, business key DB equipment number (FaSta).
+    columns:
+      - name: hk_facility
+        data_tests: [unique, not_null]
+      - name: equipment_number
+        data_tests: [not_null]
   - name: hub_message
     description: Messages, business key kind + code + cause + German text.
     columns:
@@ -97,6 +104,16 @@ models:
           - relationships:
               arguments: {to: ref('hub_operator'), field: hk_operator}
               config: {where: "load_dts > current_timestamp - INTERVAL '1' DAY"}
+  - name: link_station_facility
+    description: Facility at a station (main EVA number of the FaSta station number; unknown key if no StaDa match).
+    columns:
+      - name: hk_station_facility
+        data_tests: [unique, not_null]
+      - name: hk_facility
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('hub_facility'), field: hk_facility}
   - name: link_stop_message
     description: Message shown for a stop event.
     columns:
@@ -150,6 +167,37 @@ models:
           - relationships:
               arguments: {to: ref('hub_trip'), field: hk_trip}
               config: {where: "knowledge_ts > current_timestamp - INTERVAL '1' DAY"}
+  - name: sat_station_weather_warning
+    description: Multi-active; DWD alerts whose event polygon contains the station (one row per EVA number and alert).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [hk_station, warning_id]}
+    columns:
+      - name: hk_station
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('hub_station'), field: hk_station}
+  - name: sat_facility
+    description: What a facility is (type, description, station, operator, position); new row on change.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [hk_facility, knowledge_ts]}
+    columns:
+      - name: hk_facility
+        data_tests: [not_null]
+  - name: sat_facility_status
+    description: Facility state (ACTIVE / INACTIVE / UNKNOWN) with explanation; new row on every change (15 min knowledge precision).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [hk_facility, knowledge_ts]}
+    columns:
+      - name: hk_facility
+        data_tests: [not_null]
+      - name: state
+        data_tests:
+          - accepted_values:
+              arguments: {values: [ACTIVE, INACTIVE, UNKNOWN]}
   - name: sat_operator
     description: Operator code and name per administration id.
     data_tests:
