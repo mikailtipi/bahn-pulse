@@ -18,7 +18,11 @@ from bahn_pulse.orchestration.bronze import BRONZE_DATASETS, asset_key
 
 HOURS = 3  # full UTC hours checked, ending with the last complete one
 MAX_FAILED_SHARE = 0.02  # tier 1 lost 97 % of calls in the 2026-11-26 API outage; 0-0.1 % is normal
-MIN_CALLS_PER_HOUR = {1: 5000, 2: 1400, 3: 1500}  # measured: ~6,500 / ~1,750 / ~2,040
+# Calls per hour depend on traffic: crowded station groups get truncated boards and are split
+# into more calls by day. Measured: tier 1 always 6,480; tier 2 ~1,300 at night, ~1,750 by day;
+# tier 3 ~1,000 at night, ~2,040 by day. The check runs at 03:30 UTC on night hours, so the
+# minimums sit below the night level; an outage shows as ~0 calls or as failed calls.
+MIN_CALLS_PER_HOUR = {1: 5000, 2: 1000, 3: 800}
 OPENBOARDS = next(d for d in BRONZE_DATASETS if d.name == "openboards_boards_raw")
 
 
