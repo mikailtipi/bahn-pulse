@@ -6,6 +6,7 @@ code,reason_group,description_en
 6,passengers,Emergency brake pulled
 7,external,Persons on the track
 8,external,Emergency doctor on the line
+9,staff,Effects of a strike
 10,external,Animals on the line
 11,weather,Severe weather
 12,operations,Waiting for a delayed ship
