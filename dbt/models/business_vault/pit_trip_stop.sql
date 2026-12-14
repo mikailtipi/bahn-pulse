@@ -26,6 +26,10 @@
 {%- set w = dv_load_window(src, 'final_event_utc', 24) %}
 {%- set read_from = "TIMESTAMP '" ~ w['start'] ~ "' - INTERVAL '1' DAY" %}
 {%- set read_to = "TIMESTAMP '" ~ w['end'] ~ "' + INTERVAL '3' HOUR" %}
+{#- plan and label versions can be older than the window start minus one day: a stop event of
+    a trip that runs overnight is first seen > 1 day before it is final, and the trip label is
+    written at the trip's first poll, hours before this stop appears (2026-12-14 incident) #}
+{%- set sat_read_from = "TIMESTAMP '" ~ w['start'] ~ "' - INTERVAL '" ~ var('pit_sat_lookback_days') ~ "' DAY" %}
 {%- set in_window = 'false' if w['empty'] else
     "final_event_utc > TIMESTAMP '" ~ w['start'] ~ "' AND final_event_utc <= TIMESTAMP '" ~ w['end'] ~ "'" %}
 
@@ -80,7 +84,7 @@ with_plan AS (
             hk_trip_stop, NULL, NULL, knowledge_ts, false,
             NULL, knowledge_ts
         FROM {{ ref('sat_trip_stop_plan') }}
-        WHERE {{ 'false' if w['empty'] else 'knowledge_ts > ' ~ read_from ~ ' AND knowledge_ts <= ' ~ read_to }}
+        WHERE {{ 'false' if w['empty'] else 'knowledge_ts > ' ~ sat_read_from ~ ' AND knowledge_ts <= ' ~ read_to }}
     )
 ),
 
@@ -103,7 +107,7 @@ with_label AS (
             NULL, hk_trip, NULL, knowledge_ts, false,
             NULL, NULL, knowledge_ts
         FROM {{ ref('sat_trip_label') }}
-        WHERE {{ 'false' if w['empty'] else 'knowledge_ts > ' ~ read_from ~ ' AND knowledge_ts <= ' ~ read_to }}
+        WHERE {{ 'false' if w['empty'] else 'knowledge_ts > ' ~ sat_read_from ~ ' AND knowledge_ts <= ' ~ read_to }}
     )
 )
 
