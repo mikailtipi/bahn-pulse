@@ -29,7 +29,7 @@
 {#- plan and label versions can be older than the window start minus one day: a stop event of
     a trip that runs overnight is first seen > 1 day before it is final, and the trip label is
     written at the trip's first poll, hours before this stop appears (2026-12-14 incident) #}
-{%- set sat_read_from = "TIMESTAMP '" ~ w['start'] ~ "' - INTERVAL '" ~ var('pit_sat_lookback_days') ~ "' DAY" %}
+{%- set sat_read_from = "TIMESTAMP '" ~ w['start'] ~ "' - INTERVAL '" ~ var('bv_read_lookback_days') ~ "' DAY" %}
 {%- set in_window = 'false' if w['empty'] else
     "final_event_utc > TIMESTAMP '" ~ w['start'] ~ "' AND final_event_utc <= TIMESTAMP '" ~ w['end'] ~ "'" %}
 

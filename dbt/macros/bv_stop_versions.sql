@@ -21,11 +21,14 @@
   The scheduled time comes from sat_trip_stop_plan as of each version's knowledge time.
 
   Athena re-reads a CTE for every reference, so everything is window functions in one pass.
-  The read range starts one day before the window: an event's versions span < 7 h (measured).
+  The read range starts var('bv_read_lookback_days') (3) before the window. Most events' versions
+  span < 7 h, but some are listed more than a day ahead (2026-12-14: a second visit of a trip,
+  `<eva>_D_2`, first seen 26 h before its time); with a 1-day range their plan was missed and
+  the delay was NULL.
 #}
 {% macro bv_stop_versions(w) %}
 {%- set settle = var('bv_settle_hours') %}
-{%- set read_from = "TIMESTAMP '" ~ w['start'] ~ "' - INTERVAL '" ~ settle ~ "' HOUR - INTERVAL '1' DAY" %}
+{%- set read_from = "TIMESTAMP '" ~ w['start'] ~ "' - INTERVAL '" ~ settle ~ "' HOUR - INTERVAL '" ~ var('bv_read_lookback_days') ~ "' DAY" %}
 {%- set read_to = "TIMESTAMP '" ~ w['end'] ~ "'" %}
 WITH versions AS (
     SELECT

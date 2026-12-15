@@ -60,6 +60,6 @@ vars:
   dv_overlap_hours: 1 # each vault load re-reads this much before its last window (late rows)
   bv_settle_hours: 3 # a stop event is final this long after its last known time (polls reach 1 h back)
   bv_dedup_lookback_hours: 72 # BV NOT EXISTS range: covers DB's 24 h early REAL times that get corrected later
-  pit_sat_lookback_days: 3 # PIT reads plan/label versions this far before its window (trips can run > 1 day)
+  bv_read_lookback_days: 3 # BV/PIT read satellite versions this far before the window: some events are listed > 1 day ahead
   fact_lookback_hours: 48 # facts re-merge this much before their newest row (late weather, messages)
   fact_max_days: 7 # days of events per fact run (backfill = several runs)
