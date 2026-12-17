@@ -25,6 +25,7 @@ import logging
 import os
 import time
 from collections.abc import Callable, Iterable, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -49,6 +50,9 @@ HOURLY_VARIABLES = (  # <= 10 variables keeps the cost at 1 call per location-da
 LOCATIONS_PER_REQUEST = 50  # 100 sometimes hit a server-side timeout
 COST_PER_MINUTE = 480  # below the API limit of 600 per minute
 MAX_ATTEMPTS = 5
+# Calls start at the paced rate and up to this many run at once, so slow answers overlap
+# instead of adding up (2026-12: answers took up to 20 s and a day ran past 15 minutes).
+CONCURRENT_REQUESTS = 4
 USER_AGENT = "bahn-pulse/0.1 (open-data portfolio project)"
 STATIONS_CSV = Path("config/station_tiers.csv")
 
@@ -147,14 +151,22 @@ def fetch_day(
     *,
     sleep: Callable[[float], None] = time.sleep,
 ) -> list[dict[str, Any]]:
-    """All cells for one day, paced to stay under the per-minute cost limit."""
-    pause = LOCATIONS_PER_REQUEST * 60 / COST_PER_MINUTE  # seconds between full batches
-    records = []
-    for i, batch in enumerate(chunks(cells, LOCATIONS_PER_REQUEST)):
-        if i:
-            sleep(pause)
-        records.append(fetch_batch(client, batch, day, sleep))
-    return records
+    """All cells for one day, paced to stay under the per-minute cost limit.
+
+    Calls are started every ``pause`` seconds, not ``pause`` after the previous answer, so the
+    run takes about ``calls x pause`` however slow the API answers. A failed batch stops new
+    calls and its error is raised.
+    """
+    pause = LOCATIONS_PER_REQUEST * 60 / COST_PER_MINUTE  # seconds between call starts
+    futures: list[Future[dict[str, Any]]] = []
+    with ThreadPoolExecutor(max_workers=CONCURRENT_REQUESTS) as pool:
+        for i, batch in enumerate(chunks(cells, LOCATIONS_PER_REQUEST)):
+            if i:
+                sleep(pause)
+            if any(f.done() and f.exception() for f in futures):
+                break
+            futures.append(pool.submit(fetch_batch, client, batch, day, sleep))
+        return [f.result() for f in futures]
 
 
 def to_jsonl(records: Iterable[dict[str, Any]]) -> bytes:

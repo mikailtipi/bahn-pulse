@@ -1,5 +1,7 @@
 import gzip
 import json
+import threading
+from collections import Counter
 from datetime import UTC, date, datetime
 
 import httpx
@@ -47,6 +49,7 @@ def mock_client(statuses: list[int | str], seen: list[httpx.Request]) -> httpx.C
 
 def test_fetch_day_batches_paces_and_retries(monkeypatch):
     monkeypatch.setattr(openmeteo, "LOCATIONS_PER_REQUEST", 2)
+    monkeypatch.setattr(openmeteo, "CONCURRENT_REQUESTS", 1)  # one at a time: fixed order
     cells = [Cell(50.0 + i / 10, 8.0) for i in range(5)]
     seen: list[httpx.Request] = []
     sleeps: list[float] = []
@@ -58,7 +61,22 @@ def test_fetch_day_batches_paces_and_retries(monkeypatch):
     assert seen[0].url.params["start_date"] == seen[0].url.params["end_date"] == "2026-11-24"
     assert seen[0].url.params["timezone"] == "GMT"
     pause = 2 * 60 / openmeteo.COST_PER_MINUTE
-    assert sleeps == [pause, 2.0, 4.0, pause]  # pacing, 429 and error-text backoff, pacing
+    # pacing between call starts, 429 and error-text backoff (retries run in worker threads)
+    assert Counter(sleeps) == Counter([pause, pause, 2.0, 4.0])
+
+
+def test_fetch_day_overlaps_slow_calls(monkeypatch):
+    monkeypatch.setattr(openmeteo, "LOCATIONS_PER_REQUEST", 1)
+    monkeypatch.setattr(openmeteo, "CONCURRENT_REQUESTS", 2)
+    both_in_flight = threading.Barrier(2, timeout=5)  # breaks if the calls ran one after another
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        both_in_flight.wait()
+        return httpx.Response(200, json=_response(1)[0])
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        records = fetch_day(client, [Cell(50.0, 8.0), Cell(51.0, 9.0)], DAY, sleep=lambda _: None)
+    assert [r["cell_ids"] for r in records] == [["50.00_8.00"], ["51.00_9.00"]]
 
 
 class FakeS3:
@@ -102,7 +120,7 @@ def test_load_day_skips_existing_day_and_rejects_today():
 def test_load_day_writes_nothing_when_a_batch_keeps_failing(monkeypatch):
     monkeypatch.setattr(openmeteo, "LOCATIONS_PER_REQUEST", 1)
     s3 = FakeS3()
-    with mock_client([200] + [503] * 5, []) as client, pytest.raises(RuntimeError, match="failed"):
+    with mock_client([503] * 10, []) as client, pytest.raises(RuntimeError, match="failed"):
         load_day(
             client, [Cell(50.0, 8.0), Cell(51.0, 9.0)], DAY, s3=s3, bucket="b", sleep=lambda _: None
         )
