@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- Source of dashboard/static/og-image.png (link preview on LinkedIn etc.): render at 1200x630.
+     The chart is FLX 1327 to Düsseldorf Hbf on 6 Dec 2026 (gold_forecast_examples, example 1). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bahn Pulse link preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; background: #f6f7f9; color: #1d2433; overflow: hidden;
+         font: 16px/1.35 -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  .bar { height: 14px; background: #ec0016; }
+  .wrap { display: flex; gap: 48px; padding: 52px 60px 0; }
+  .left { width: 560px; }
+  .brand { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 700; }
+  .brand span { color: #ec0016; }
+  .hook { font-size: 40px; line-height: 1.12; font-weight: 800; letter-spacing: -0.5px; margin-top: 34px; }
+  .hook em { font-style: normal; color: #ec0016; }
+  .sub { color: #5b6475; font-size: 21px; margin-top: 22px; line-height: 1.4; }
+  .card { width: 532px; background: #fff; border: 1.5px solid #d6dbe4; border-radius: 16px; padding: 22px 24px 16px; }
+  .card h2 { font-size: 18px; }
+  .card p { color: #5b6475; font-size: 14.5px; margin-top: 2px; }
+  .foot { position: absolute; left: 60px; right: 60px; bottom: 34px; display: flex; justify-content: space-between;
+          color: #5b6475; font-size: 17px; }
+  .foot b { color: #1d2433; }
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<div class="wrap">
+  <div class="left">
+    <div class="brand">
+      <svg width="46" height="46" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#ec0016"/><path d="M8 36h12l5-14 8 24 6-16 4 6h13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div>Bahn <span>Pulse</span></div>
+    </div>
+    <div class="hook">At Germany's busiest stations, half of the late trains still showed <em>"on time"</em> 30 minutes before arrival.</div>
+    <div class="sub">Every Deutsche Bahn delay forecast for ~5,400 stations, kept in a bitemporal data warehouse on AWS.</div>
+  </div>
+  <div class="card">
+    <h2>One train, every forecast</h2>
+    <p>FLX 1327 to Düsseldorf Hbf, 6 Dec: what the board said vs. what happened</p>
+    <svg width="484" height="300" viewBox="0 0 484 300" style="margin-top:10px">
+      <g stroke="#e5e8ee" stroke-width="1">
+        <line x1="20" y1="260" x2="460" y2="260"/><line x1="20" y1="180" x2="460" y2="180"/>
+        <line x1="20" y1="100" x2="460" y2="100"/>
+      </g>
+      <g fill="#8a93a3" font-size="12">
+        <text x="20" y="280">3 h before</text><text x="296" y="280">1 h</text><text x="430" y="280">arrival</text>
+        <text x="466" y="264">0</text><text x="466" y="184">30</text><text x="466" y="104">60</text>
+      </g>
+      <line x1="313.3" y1="20" x2="313.3" y2="260" stroke="#8a93a3" stroke-dasharray="4 4"/>
+      <line x1="20" y1="36" x2="460" y2="36" stroke="#ec0016" stroke-width="2.5"/>
+      <text x="22" y="28" fill="#ec0016" font-size="14" font-weight="700">Actual delay: 84 min</text>
+      <path d="M20 260 H345.1 V100 H350 V60 H398.9 V46.7 H403.8 V49.3 H413.6 V44 H433.1 V46.7 H438 V49.3 H452.7 V41.3 H460"
+            fill="none" stroke="#1455c0" stroke-width="3.5" stroke-linejoin="round"/>
+      <text x="60" y="250" fill="#1455c0" font-size="14" font-weight="700">DB forecast: on time</text>
+      <text x="200" y="210" fill="#5b6475" font-size="13">1 h before: still 0 min</text>
+    </svg>
+  </div>
+</div>
+<div class="foot"><div><b>Data Vault 2.0</b> · Kimball · Iceberg · dbt · Dagster · Terraform</div><div>mikailtipi.github.io/bahn-pulse</div></div>
+</body>
+</html>

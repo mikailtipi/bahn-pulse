@@ -8,3 +8,15 @@ plugins:
 # Published on GitHub Pages at https://mikailtipi.github.io/bahn-pulse/ (step 24)
 deployment:
   basePath: /bahn-pulse
+# Light only: the map's greyed-out basemap and the series colours are tuned for it.
+appearance:
+  default: light
+  switcher: false
+theme:
+  colors:
+    primary: "#ec0016"
+    accent: "#1455c0"
+  colorPalettes:
+    # Series in alphabetical order on most charts: Long distance, Other, Regional, S-Bahn.
+    # Red / grey / blue / teal stay apart for red-green colour blindness.
+    default: ["#ec0016", "#878c96", "#1455c0", "#00a099", "#f39200", "#641e32"]

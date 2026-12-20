@@ -29,6 +29,7 @@ MIN_SEGMENT_TRAINS = 30
 DATABASE = "bahn_pulse_marts"
 TABLES = (
     "gold_forecast_horizon",
+    "gold_forecast_examples",
     "gold_daily_punctuality",
     "gold_hourly_profile",
     "gold_station_summary",
