@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!-- Source of docs/architecture/architecture.png: open at a 1200x1200 viewport and save at 2x (2400x2400). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bahn Pulse architecture</title>
+<style>
+  :root {
+    --ink: #1d2433; --muted: #5b6475; --line: #c9cfda; --bg: #f6f7f9;
+    --src: #fde8e8; --src-b: #e0a3a3;
+    --ing: #e6eefc; --ing-b: #9db5e6;
+    --dv: #e7f4ec; --dv-b: #94c7a6;
+    --kim: #fff3dc; --kim-b: #e3bf7a;
+    --srv: #efe9fb; --srv-b: #b7a3e0;
+    --red: #c8102e;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 1200px; background: var(--bg); color: var(--ink);
+         font: 16px/1.35 -apple-system, "Helvetica Neue", Arial, sans-serif; padding: 56px 56px 40px; }
+  h1 { font-size: 44px; line-height: 1.1; letter-spacing: -0.5px; }
+  h1 span { color: var(--red); }
+  .sub { color: var(--muted); font-size: 20px; margin-top: 12px; }
+  .flow { display: grid; grid-template-columns: 1fr 1fr 1.25fr 1fr; gap: 22px; margin-top: 40px; }
+  .col h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted);
+            margin-bottom: 10px; }
+  .box { border: 1.5px solid; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; background: #fff; }
+  .box b { display: block; font-size: 16px; }
+  .box small { display: block; color: var(--muted); font-size: 13.5px; margin-top: 3px; }
+  .src { background: var(--src); border-color: var(--src-b); }
+  .ing { background: var(--ing); border-color: var(--ing-b); }
+  .dv  { background: var(--dv);  border-color: var(--dv-b); }
+  .kim { background: var(--kim); border-color: var(--kim-b); }
+  .srv { background: var(--srv); border-color: var(--srv-b); }
+  .star { border-width: 3px; border-color: var(--red); }
+  .arrow { text-align: center; color: var(--muted); font-size: 18px; margin: -6px 0 6px; }
+  .lake { border: 2px dashed var(--line); border-radius: 14px; padding: 12px 12px 2px; }
+  .lake > i { display: block; font-style: normal; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+  .time { margin-top: 26px; border-radius: 14px; background: #fff; border: 1.5px solid var(--line);
+          padding: 18px 22px; display: grid; grid-template-columns: 210px 1fr 1fr 1fr; gap: 18px; align-items: start; }
+  .time h3 { font-size: 18px; }
+  .time h3 span { color: var(--red); }
+  .axis b { display: block; font-size: 15px; }
+  .axis small { color: var(--muted); font-size: 13.5px; }
+  .results { margin-top: 18px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .kpi { background: var(--ink); color: #fff; border-radius: 14px; padding: 18px 18px 16px; }
+  .kpi b { display: block; font-size: 30px; letter-spacing: -0.5px; }
+  .kpi small { display: block; color: #c4cad6; font-size: 14px; margin-top: 6px; }
+  .kpi.red { background: var(--red); }
+  .kpi.red small { color: #fde3e6; }
+  .ops { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .ops div { background: #fff; border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 14px;
+             font-size: 14px; color: var(--muted); }
+  .ops div b { color: var(--ink); font-weight: 600; }
+  footer { position: absolute; bottom: 36px; left: 56px; right: 56px; display: flex;
+           justify-content: space-between; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+  <h1>How good is Deutsche Bahn's <span>own delay forecast</span>?</h1>
+  <p class="sub">A bitemporal data warehouse on AWS that keeps every forecast version for all ~5,400 German stations.</p>
+
+  <div class="flow">
+    <div class="col">
+      <h2>Open data sources</h2>
+      <div class="box src"><b>DB OpenBoards</b><small>departures + arrivals: forecasts, actuals, cancellations</small></div>
+      <div class="box src"><b>DB StaDa + FaSta</b><small>stations, elevators</small></div>
+      <div class="box src"><b>GTFS Germany</b><small>planned schedule</small></div>
+      <div class="box src"><b>Open-Meteo, DWD, OpenHolidays</b><small>weather, storm warnings, school holidays</small></div>
+    </div>
+
+    <div class="col">
+      <h2>Ingestion</h2>
+      <div class="box ing"><b>EventBridge Scheduler</b><small>tiered polling: every 2 / 10 / 60 min</small></div>
+      <div class="arrow">&darr;</div>
+      <div class="box ing"><b>Lambda loaders</b><small>Python 3.12, arm64, async httpx, shared token-bucket rate limit</small></div>
+      <div class="arrow">&darr;</div>
+      <div class="box ing"><b>Bronze on S3</b><small>raw JSON and zips, immutable, append-only</small></div>
+    </div>
+
+    <div class="col">
+      <h2>Lakehouse &middot; dbt + Dagster</h2>
+      <div class="lake">
+        <i>Apache Iceberg on S3 &middot; Glue catalog &middot; Athena &middot; nightly Dagster job on ECS Fargate</i>
+        <div class="box dv"><b>Raw Vault (Data Vault 2.0)</b><small>hubs, links, satellites; every forecast is a new satellite version</small></div>
+        <div class="box dv"><b>Business Vault</b><small>delay, forecast error, PIT, bridge</small></div>
+        <div class="box kim star"><b>Kimball marts</b><small>5 facts incl. bitemporal <code>fct_delay_forecast_history</code>, SCD2 dims, MetricFlow metrics</small></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <h2>Serving</h2>
+      <div class="box srv"><b>Gold summaries</b><small>exported to CSV</small></div>
+      <div class="arrow">&darr;</div>
+      <div class="box srv"><b>Evidence.dev</b><small>static dashboard</small></div>
+      <div class="arrow">&darr;</div>
+      <div class="box srv"><b>GitHub Pages</b><small>public snapshot, no live AWS dependency</small></div>
+    </div>
+  </div>
+
+  <div class="time">
+    <h3>Three time axes per <span>stop event</span></h3>
+    <div class="axis"><b>1 &middot; Event time</b><small>when the train arrives or departs (forecast or actual)</small></div>
+    <div class="axis"><b>2 &middot; Knowledge time</b><small>when we saw this forecast (poll time)</small></div>
+    <div class="axis"><b>3 &middot; Load time</b><small>when it entered the warehouse</small></div>
+  </div>
+
+  <div class="results">
+    <div class="kpi"><b>64.6 M</b><small>forecast versions kept, 23.5 M stop events (24 Nov – 19 Dec 2026)</small></div>
+    <div class="kpi"><b>3.0 min</b><small>mean forecast error 30 min before arrival (1.2 min at 2 min)</small></div>
+    <div class="kpi red"><b>49 %</b><small>of late trains (6+ min) were still shown on time 30 min before</small></div>
+    <div class="kpi"><b>Always optimistic</b><small>signed error is negative at every horizon: DB catches up, it does not predict</small></div>
+  </div>
+
+  <div class="ops">
+    <div><b>Terraform</b> infrastructure</div>
+    <div><b>GitHub Actions</b> CI, plan, approved deploy via OIDC</div>
+    <div><b>250+ data tests</b> as Dagster asset checks</div>
+    <div><b>CloudWatch</b> alarms &rarr; SNS</div>
+    <div><b>≈ $8 a month</b> on AWS</div>
+  </div>
+
+  <footer><span>github.com/mikailtipi/bahn-pulse</span><span>Data: DB, DELFI via gtfs.de, Open-Meteo, DWD, OpenHolidays</span></footer>
+</body>
+</html>
