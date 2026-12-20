@@ -3,6 +3,8 @@
   per 0.05 degree grid cell; each station gets its nearest cell. (Python's cell_of rounds half
   to even, SQL rounds half up, so the cell is found by distance, not recomputed.)
   Past weather does not change, so a (station, hour) already loaded is never loaded again.
+  Only the last var('weather_lookback_days') days before the newest hour are read; a day
+  backfilled later needs one run with a larger value.
 #}
 {{ config(partitioned_by=['month(hour_utc)']) }}
 
@@ -30,7 +32,7 @@ station_cell AS (
 loaded AS (
     SELECT hk_station, hour_utc
     FROM {{ this }}
-    WHERE hour_utc > (SELECT max(hour_utc) FROM {{ this }}) - INTERVAL '3' DAY
+    WHERE hour_utc > (SELECT max(hour_utc) FROM {{ this }}) - INTERVAL '{{ var('weather_lookback_days') }}' DAY
 )
 {%- endif %}
 
@@ -54,5 +56,5 @@ INNER JOIN station_cell AS sc ON sc.cell_id = w.cell_id
 {%- if is_incremental() %}
 LEFT JOIN loaded AS l ON l.hk_station = sc.hk_station AND l.hour_utc = w.hour_utc
 WHERE l.hk_station IS NULL
-    AND w.hour_utc > (SELECT max(hour_utc) FROM {{ this }}) - INTERVAL '3' DAY
+    AND w.hour_utc > (SELECT max(hour_utc) FROM {{ this }}) - INTERVAL '{{ var('weather_lookback_days') }}' DAY
 {%- endif %}

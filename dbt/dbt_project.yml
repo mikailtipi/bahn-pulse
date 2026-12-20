@@ -61,5 +61,6 @@ vars:
   bv_settle_hours: 3 # a stop event is final this long after its last known time (polls reach 1 h back)
   bv_dedup_lookback_hours: 72 # BV NOT EXISTS range: covers DB's 24 h early REAL times that get corrected later
   bv_read_lookback_days: 3 # BV/PIT read satellite versions this far before the window: some events are listed > 1 day ahead
+  weather_lookback_days: 3 # sat_station_weather reads this many days before its newest hour (raise once after a weather backfill)
   fact_lookback_hours: 48 # facts re-merge this much before their newest row (late weather, messages)
   fact_max_days: 7 # days of events per fact run (backfill = several runs)
