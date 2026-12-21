@@ -58,6 +58,7 @@ code,reason_group,description_en
 62,rolling_stock,Repaired technical fault on the train
 63,rolling_stock,Technical inspection of the train
 64,infrastructure,Points failure
+65,weather,Landslide
 67,external,Official order by authorities
 68,passengers,High passenger volume extends boarding
 69,operations,Train runs at reduced speed
