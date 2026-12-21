@@ -32,9 +32,18 @@
 {% endmacro %}
 
 
-{# UTC timestamp -> German local timestamp (Europe/Berlin, DST-aware), without time zone. #}
+{#
+  UTC timestamp -> German local timestamp (Europe/Berlin, DST-aware), without time zone.
+  Adds the zone's offset instead of casting: in Athena, CAST(<timestamp with time zone> AS timestamp)
+  gives the UTC wall time, not the local one (tests/plausibility/assert_local_time_*).
+#}
 {% macro to_local(ts) -%}
-CAST(with_timezone({{ ts }}, 'UTC') AT TIME ZONE 'Europe/Berlin' AS timestamp)
+date_add(
+    'minute',
+    timezone_hour(with_timezone({{ ts }}, 'UTC') AT TIME ZONE 'Europe/Berlin') * 60
+    + timezone_minute(with_timezone({{ ts }}, 'UTC') AT TIME ZONE 'Europe/Berlin'),
+    {{ ts }}
+)
 {%- endmacro %}
 
 {% macro date_key(local_ts) -%}

@@ -10,9 +10,9 @@ knew what about it.
 
 **Dashboard:** <https://mikailtipi.github.io/bahn-pulse/> (static snapshot, rebuilt from the gold tables)
 
-## Results so far (24 Nov – 19 Dec 2026)
+## Results so far (24 Nov – 20 Dec 2026)
 
-23.5 million stop events, 64.6 million forecast versions, 1.04 million trips. Forecast accuracy
+24.3 million stop events, 66.7 million forecast versions, 1.08 million trips. Forecast accuracy
 below: arrivals at the 432 stations polled every 2 or 10 minutes.
 
 | Forecast shown this long before the actual arrival | Mean absolute error | Late trains (6+ min) still shown as on time |
@@ -20,13 +20,13 @@ below: arrivals at the 432 stations polled every 2 or 10 minutes.
 | 2 min | 1.2 min | 13 % |
 | 15 min | 2.2 min | 32 % |
 | 30 min | 3.0 min | 49 % |
-| 60 min | 4.3 min | 69 % |
-| 90 min | 5.0 min | 81 % |
+| 60 min | 4.2 min | 69 % |
+| 90 min | 4.9 min | 81 % |
 
 - **DB's forecast is optimistic at every horizon**: the signed error is negative (−0.9 min at
   2 minutes, −4.6 min at 90 minutes), so it catches up with a delay instead of predicting it.
-- Punctuality (DB's definition, < 6 min late, arrivals, 25 full days): S-Bahn 84 %, regional 79 %,
-  long distance 51 %.
+- Punctuality (DB's definition, < 6 min late, arrivals, 26 full days): S-Bahn 84 %, regional 80 %,
+  long distance 52 %.
 - Delay hardly recovers between stations: on a sample day only 6 % of trains leaving 6+ minutes
   late arrived on time at the next stop. The rail network page shows where trains lose time
   (Ingolstadt–Treuchtlingen, Dortmund–Herne and Düsseldorf–Leverkusen lead the list, each
