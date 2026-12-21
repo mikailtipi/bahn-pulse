@@ -32,8 +32,15 @@ below: arrivals at the 432 stations polled every 2 or 10 minutes.
   (Ingolstadt–Treuchtlingen, Dortmund–Herne and Düsseldorf–Leverkusen lead the list, each
   +8 to +9 minutes per train).
 
-Collection continues over the holidays into January 2027; the comparison with DB's official
-December punctuality follows once DB publishes it.
+## What comes next
+
+Data has been collected around the clock since 24 November 2026, and collection keeps
+running over Christmas and New Year. Planned for January 2027:
+
+- **Comparison with DB's official punctuality.** December 2026 is the first complete month in this
+  data. The comparison follows as soon as DB publishes its December figure.
+- Christmas and New Year: does the forecast get worse when traffic and weather change?
+- Forecast error under DWD weather warnings.
 
 ## Architecture
 
@@ -102,6 +109,9 @@ WHERE hk_trip_stop = :stop
 ## Honest limits
 
 - **Knowledge time is our poll time**, not DB's publish time (see above).
+- **Poll window**: a stop leaves our window once its forecast time is 15 minutes in the past (20 and 60
+  minutes for the smaller stations). It comes back when DB moves the forecast; until then the last
+  forecast we saw counts as current.
 - **Final delay** uses DB's actual time (`timeType = REAL`) when it exists (about 92 % of stops);
   otherwise the last forecast, and the row says so (`final_time_type`).
 - **Truncated boards**: very large stations return more trains than one board holds, so their
@@ -116,11 +126,12 @@ WHERE hk_trip_stop = :stop
 
 ## Data quality
 
-About 250 dbt tests and 10 singular tests (`dbt/tests/`) run in every daily build:
+About 290 dbt tests, 12 of them written for this project (`dbt/tests/`), run in every daily build:
 reconciliation (fact rows = Business Vault rows per day), bitemporal integrity (versions gap-free,
-exactly one open version, knowledge ≤ load time), plausibility, volume (day vs. same weekday a week
-earlier) and timeliness. Dagster runs every dbt test as an asset check, plus freshness checks on
-each bronze source and an API-health check on the OpenBoards calls.
+exactly one open version, knowledge ≤ load time), plausibility (including the UTC to
+German local time conversion), volume (day vs. same weekday a week earlier) and timeliness.
+Dagster runs every dbt test as an asset check, plus freshness checks on each bronze source and an
+API-health check on the OpenBoards calls.
 
 ## Operations
 
@@ -131,7 +142,7 @@ each bronze source and an API-health check on the OpenBoards calls.
 | Secrets | DB API keys in SSM Parameter Store (SecureString), created by hand, never in code or Terraform state. |
 | CI/CD | GitHub Actions: lint, tests, `dbt parse`, MetricFlow validation, Lambda packages, Dagster image (arm64), Terraform validate on every push; `terraform plan` on pull requests; deploy after CI with a required reviewer, keyless via GitHub OIDC (pushes the image to ECR, then applies). |
 | Monitoring | CloudWatch dashboard, 5 alarms (poller stopped, API error rate, Lambda errors, nightly run failed / not run) with e-mail via SNS; custom metrics as EMF log lines (Lambdas) and PutMetricData (Dagster task). |
-| Cost | ~$0.13 per day on the AWS Free plan credits ([cost report](docs/cost-report.md), `python -m bahn_pulse.cost.report`). |
+| Cost | ~$0.28 per day (about $9 a month), paid by AWS Free plan credits ([cost report](docs/cost-report.md), `python -m bahn_pulse.cost.report`). |
 
 ## Decisions
 

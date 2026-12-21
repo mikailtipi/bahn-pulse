@@ -1,73 +1,85 @@
 # Cost report
 
-Generated 2026-12-03 with `python -m bahn_pulse.cost.report`. Region eu-central-1, AWS Free plan.
+Generated 2026-12-21 with `python -m bahn_pulse.cost.report`. Region eu-central-1, AWS Free plan.
 Amounts are usage before credits; the Free plan credits pay all of it.
 
 ## Summary
 
 | | |
 |---|---|
-| Spent since 2026-11-24 (usage) | $1.11 |
-| Paid by credits | $1.11 |
-| Credits left | $138.89 |
-| Plan ends | 2027-05-24 (172 days) |
-| Run rate (last 7 complete days) | $0.13 / day, ~$3.81 / month |
-| Storage growth (all project buckets) | 2.34 GB / day |
-| Projected spend until the plan ends | $49.93 ($21.82 run rate + $28.11 growing storage) |
-| Credits left after that | $88.96 |
-| Stop events per day (final, last 7 days) | 909,631 (≈ $0.14 per million) |
+| Spent since 2026-11-24 (usage) | $6.24 |
+| Paid by credits | $6.24 |
+| Credits left | $133.44 |
+| Plan ends | 2027-05-24 (154 days) |
+| Run rate (last 7 complete days) | $0.28 / day, ~$8.53 / month |
+| Storage growth (all project buckets) | 4.10 GB / day |
+| Projected spend until the plan ends | $83.24 ($43.77 run rate + $39.47 growing storage) |
+| Credits left after that | $50.20 |
+| Stop events per day (final, last 7 days) | 945,974 (≈ $0.30 per million) |
 
 ## Usage by service and month
 
 | Service | 2026-11 | 2026-12 |
 |---|---:|---:|
-| Amazon Athena | $0.05 | $0.59 |
-| Amazon Simple Storage Service | $0.19 | $0.27 |
-| **Total** | **$0.24** | **$0.87** |
+| Amazon Athena | $0.05 | $2.80 |
+| Amazon Simple Storage Service | $0.19 | $2.57 |
+| AWS Lambda | $0.00 | $0.29 |
+| AWS Cost Explorer | $0.00 | $0.15 |
+| Amazon Elastic Container Service | $0.00 | $0.11 |
+| Amazon EC2 Container Registry (ECR) | $0.00 | $0.06 |
+| Amazon Virtual Private Cloud | $0.00 | $0.01 |
+| **Total** | **$0.24** | **$6.00** |
 
-## Daily usage (since 2026-11-24; the newest day is incomplete)
+## Daily usage (since 2026-12-06; the newest day is incomplete)
 
 | Day | Total | Top service |
 |---|---:|---|
-| 2026-11-24 | $0.01 | Amazon Simple Storage Service $0.01 |
-| 2026-11-25 | $0.02 | Amazon Simple Storage Service $0.02 |
-| 2026-11-26 | $0.02 | Amazon Simple Storage Service $0.02 |
-| 2026-11-27 | $0.02 | Amazon Simple Storage Service $0.02 |
-| 2026-11-28 | $0.02 | Amazon Simple Storage Service $0.02 |
-| 2026-11-29 | $0.02 | Amazon Simple Storage Service $0.02 |
-| 2026-11-30 | $0.13 | Amazon Simple Storage Service $0.08 |
-| 2026-12-01 | $0.65 | Amazon Athena $0.46 |
-| 2026-12-02 | $0.21 | Amazon Athena $0.13 |
+| 2026-12-06 | $0.20 | Amazon Simple Storage Service $0.10 |
+| 2026-12-07 | $0.20 | Amazon Simple Storage Service $0.10 |
+| 2026-12-08 | $0.21 | Amazon Simple Storage Service $0.10 |
+| 2026-12-09 | $0.22 | Amazon Simple Storage Service $0.11 |
+| 2026-12-10 | $0.23 | Amazon Simple Storage Service $0.11 |
+| 2026-12-11 | $0.23 | Amazon Simple Storage Service $0.12 |
+| 2026-12-12 | $0.24 | Amazon Simple Storage Service $0.12 |
+| 2026-12-13 | $0.24 | Amazon Simple Storage Service $0.13 |
+| 2026-12-14 | $0.25 | Amazon Simple Storage Service $0.13 |
+| 2026-12-15 | $0.30 | Amazon Athena $0.15 |
+| 2026-12-16 | $0.27 | Amazon Simple Storage Service $0.14 |
+| 2026-12-17 | $0.28 | Amazon Simple Storage Service $0.14 |
+| 2026-12-18 | $0.28 | Amazon Simple Storage Service $0.15 |
+| 2026-12-19 | $0.37 | Amazon Simple Storage Service $0.15 |
+| 2026-12-20 | $0.60 | AWS Lambda $0.22 |
 
 ## S3 by usage type (since the start)
 
 | Usage type | Cost | Quantity |
 |---|---:|---:|
-| EUC1-Requests-Tier1 | $0.32 | 59,104.0 |
-| EUC1-Requests-Tier2 | $0.10 | 242,477.0 |
-| EUC1-TimedStorage-ByteHrs | $0.04 | 1.5 |
+| EUC1-Requests-Tier1 | $1.60 | 295,635.0 |
+| EUC1-TimedStorage-ByteHrs | $0.70 | 28.7 |
+| EUC1-Requests-Tier2 | $0.45 | 1,058,076.0 |
 
 ## Bucket sizes
 
 | Bucket | GB now | GB / day |
 |---|---:|---:|
 | bahn-pulse-athena-results | 0.00 | 0.00 |
-| bahn-pulse-bronze | 9.22 | 1.23 |
-| bahn-pulse-lakehouse | 9.97 | 1.11 |
+| bahn-pulse-bronze | 31.61 | 1.30 |
+| bahn-pulse-lakehouse | 47.76 | 2.80 |
 
 ## Free tier (this month, AWS forecast)
 
 | Service | Usage type | Forecast | Limit | Forecast / limit |
 |---|---|---:|---:|---:|
-| AWS Lambda | Lambda-GB-Second | 428,534 Lambda-GB-Second | 400,000 | 107% **over** |
-| AmazonCloudWatch | DashboardsUsageHour-Basic | 1 Dashboards | 3 | 20% |
-| AWS Glue | Catalog-Request | 139,045 Request | 1,000,000 | 14% |
-| AWS Lambda | Request | 18,858 Request | 1,000,000 | 2% |
-| AmazonCloudWatch | DataProcessing-Bytes | 0 GB | 5 | 1% |
-| CloudWatch Events | EUC1-ScheduledInvocation | 18,703 Invocations | 14,000,000 | 0% |
+| AWS Lambda | Lambda-GB-Second | 590,476 Lambda-GB-Second | 400,000 | 148% **over** |
+| AmazonCloudWatch | CW:AlarmMonitorUsage | 4 Alarms | 10 | 42% |
+| AmazonCloudWatch | CW:MetricMonitorUsage | 3 Metrics | 10 | 26% |
+| AWS Glue | Catalog-Request | 102,755 Request | 1,000,000 | 10% |
+| AWS Lambda | Request | 31,391 Request | 1,000,000 | 3% |
 | AmazonCloudWatch | TimedStorage-ByteHrs | 0 GB-Mo | 5 | 0% |
-| AmazonCloudWatch | CW:Requests | 424 Requests | 1,000,000 | 0% |
-| AWS Glue | Catalog-Storage | 37 Obj-Month | 1,000,000 | 0% |
+| CloudWatch Events | EUC1-ScheduledInvocation | 31,381 Invocations | 14,000,000 | 0% |
+| AmazonCloudWatch | CW:Requests | 273 Requests | 1,000,000 | 0% |
+| AWS Glue | Catalog-Storage | 91 Obj-Month | 1,000,000 | 0% |
+| Amazon Simple Queue Service | Requests | 1 Requests | 1,000,000 | 0% |
 
 ## Assumptions and levers
 
